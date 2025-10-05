@@ -16,6 +16,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import MallScreen from '../screens/MallScreen';
 import MessagesScreen from '../screens/MessagesScreen';
 import SearchScreen from '../screens/SearchScreen';
+import EditProfileScreen from '../screens/EditProfileScreen';
 
 import { RootStackParamList } from '../types';
 
@@ -148,7 +149,6 @@ export default function AppNavigator() {
                 }}
             >
                 {!isAuthenticated ? (
-                    // 未登录状态
                     <>
                         <Stack.Screen
                             name="Login"
@@ -165,7 +165,6 @@ export default function AppNavigator() {
                         />
                     </>
                 ) : (
-                    // 已登录状态
                     <>
                         <Stack.Screen
                             name="Home"
@@ -195,6 +194,12 @@ export default function AppNavigator() {
                                 title: '搜索',
                                 headerBackTitle: '返回',
                             }}
+                        />
+                        {/* 新增：编辑资料页面 */}
+                        <Stack.Screen
+                            name="EditProfile"
+                            component={EditProfileScreen}
+                            options={{ headerShown: false }}
                         />
                     </>
                 )}

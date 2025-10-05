@@ -69,4 +69,5 @@ export type RootStackParamList = {
     CreatePost: undefined;
     Profile: { userId?: number } | undefined;
     Search: undefined;
+    EditProfile: undefined;
 };

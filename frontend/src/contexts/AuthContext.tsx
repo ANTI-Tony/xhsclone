@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../services/authService';
+import { userService } from '../services/userService';
 import { User, LoginRequest, RegisterRequest } from '../types';
 
 interface AuthContextType {
@@ -10,6 +11,7 @@ interface AuthContextType {
     login: (data: LoginRequest) => Promise<void>;
     register: (data: RegisterRequest) => Promise<void>;
     logout: () => Promise<void>;
+    refreshUser: () => Promise<void>;  // 🆕 添加这个
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -65,6 +67,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('✅ [AuthContext] 用户已登出');
     };
 
+    // 🆕 刷新用户信息
+    const refreshUser = async () => {
+        console.log('🔵 [AuthContext] 刷新用户信息');
+        try {
+            const userData = await userService.getCurrentUser();
+            console.log('✅ [AuthContext] 用户信息已更新:', userData.email);
+            setUser(userData);
+        } catch (error) {
+            console.error('❌ [AuthContext] 刷新用户信息失败:', error);
+        }
+    };
+
     console.log('🔄 [AuthContext] 当前状态:', {
         isLoading,
         isAuthenticated: !!user,
@@ -80,6 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 login,
                 register,
                 logout,
+                refreshUser,  // 🆕 添加到 context value
             }}
         >
             {children}
