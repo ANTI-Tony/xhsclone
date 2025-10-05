@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: xhs-clone
+
+  # 数据库配置
+  datasource:
+    url: jdbc:postgresql://localhost:5432/xhsdb
+    username: xhsuser
+    password: xhspass123
+    driver-class-name: org.postgresql.Driver
+
+  # JPA 配置
+  jpa:
+    hibernate:
+      ddl-auto: update  # 自动创建表
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# 服务器配置
+server:
+  port: 8080
+
+# JWT 配置
+jwt:
+  secret: xhs-clone-super-secret-key-2024-change-this-in-production
+  expiration: 86400000  # 24小时 (毫秒)
+
+# MinIO 配置
+minio:
+  endpoint: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket-name: xhs-images
