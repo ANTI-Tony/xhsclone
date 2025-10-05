@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
     View,
-    FlatList,
+    ScrollView,
     TouchableOpacity,
     StyleSheet,
     RefreshControl,
+    Dimensions,
 } from 'react-native';
 import { postService, Post } from '../services/postService';
-import { Ionicons } from '@expo/vector-icons';
 import PostCard from '../components/PostCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import NetworkError from '../components/NetworkError';
 import { useFocusEffect } from '@react-navigation/native';
+
+const { width } = Dimensions.get('window');
+const CARD_WIDTH = (width - 30) / 2; // 左右各10padding，中间10gap
 
 export default function HomeScreen({ navigation }: any) {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -37,7 +40,6 @@ export default function HomeScreen({ navigation }: any) {
         loadPosts();
     }, []);
 
-    // 每次页面获得焦点时刷新
     useFocusEffect(
         React.useCallback(() => {
             loadPosts();
@@ -48,6 +50,22 @@ export default function HomeScreen({ navigation }: any) {
         setRefreshing(true);
         await loadPosts();
         setRefreshing(false);
+    };
+
+    // 将帖子分成左右两列
+    const splitPostsIntoColumns = () => {
+        const leftColumn: Post[] = [];
+        const rightColumn: Post[] = [];
+
+        posts.forEach((post, index) => {
+            if (index % 2 === 0) {
+                leftColumn.push(post);
+            } else {
+                rightColumn.push(post);
+            }
+        });
+
+        return { leftColumn, rightColumn };
     };
 
     if (loading) {
@@ -72,28 +90,42 @@ export default function HomeScreen({ navigation }: any) {
         );
     }
 
+    const { leftColumn, rightColumn } = splitPostsIntoColumns();
+
     return (
         <View style={styles.container}>
-            <FlatList
-                data={posts}
-                renderItem={({ item }) => (
-                    <PostCard
-                        post={item}
-                        onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
-                    />
-                )}
-                keyExtractor={(item, index) => item.id?.toString() || `post-${index}`}
+            <ScrollView
                 refreshControl={
                     <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
                 }
-                contentContainerStyle={styles.listContent}
-            />
-            <TouchableOpacity
-                style={styles.fab}
-                onPress={() => navigation.navigate('CreatePost')}
+                contentContainerStyle={styles.scrollContent}
             >
-                <Ionicons name="add" size={30} color="#fff" />
-            </TouchableOpacity>
+                <View style={styles.columnsContainer}>
+                    {/* 左列 */}
+                    <View style={styles.column}>
+                        {leftColumn.map((post) => (
+                            <PostCard
+                                key={post.id}
+                                post={post}
+                                onPress={() => navigation.navigate('PostDetail', { postId: post.id })}
+                                cardWidth={CARD_WIDTH}
+                            />
+                        ))}
+                    </View>
+
+                    {/* 右列 */}
+                    <View style={styles.column}>
+                        {rightColumn.map((post) => (
+                            <PostCard
+                                key={post.id}
+                                post={post}
+                                onPress={() => navigation.navigate('PostDetail', { postId: post.id })}
+                                cardWidth={CARD_WIDTH}
+                            />
+                        ))}
+                    </View>
+                </View>
+            </ScrollView>
         </View>
     );
 }
@@ -103,23 +135,14 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#f5f5f5',
     },
-    listContent: {
+    scrollContent: {
         padding: 10,
     },
-    fab: {
-        position: 'absolute',
-        right: 20,
-        bottom: 20,
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        backgroundColor: '#ff2442',
-        justifyContent: 'center',
-        alignItems: 'center',
-        elevation: 5,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 3.84,
+    columnsContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+    },
+    column: {
+        width: CARD_WIDTH,
     },
 });

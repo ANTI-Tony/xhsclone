@@ -60,7 +60,13 @@ export type RootStackParamList = {
     Login: undefined;
     Register: undefined;
     Home: undefined;
+    HomeTab: undefined;
+    Mall: undefined;
+    CreatePostTab: undefined;
+    Messages: undefined;
+    ProfileTab: undefined;
     PostDetail: { postId: number };
     CreatePost: undefined;
-    Profile: { userId?: number } | undefined;  // 支持空参数
+    Profile: { userId?: number } | undefined;
+    Search: undefined;
 };

@@ -1,7 +1,8 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { TouchableOpacity } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -12,16 +13,125 @@ import HomeScreen from '../screens/HomeScreen';
 import PostDetailScreen from '../screens/PostDetailScreen';
 import CreatePostScreen from '../screens/CreatePostScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import MallScreen from '../screens/MallScreen';
+import MessagesScreen from '../screens/MessagesScreen';
+import SearchScreen from '../screens/SearchScreen';
 
 import { RootStackParamList } from '../types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator();
+
+// 底部导航组件
+function MainTabs() {
+    return (
+        <Tab.Navigator
+            screenOptions={({ route }) => ({
+                tabBarIcon: ({ focused, color, size }) => {
+                    let iconName: keyof typeof Ionicons.glyphMap;
+
+                    if (route.name === 'HomeTab') {
+                        iconName = focused ? 'home' : 'home-outline';
+                    } else if (route.name === 'Mall') {
+                        iconName = focused ? 'cart' : 'cart-outline';
+                    } else if (route.name === 'Messages') {
+                        iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
+                    } else if (route.name === 'ProfileTab') {
+                        iconName = focused ? 'person' : 'person-outline';
+                    } else {
+                        iconName = 'add';
+                    }
+
+                    // 发布按钮特殊样式
+                    if (route.name === 'CreatePostTab') {
+                        return (
+                            <View style={styles.addButton}>
+                                <Ionicons name="add" size={32} color="#fff" />
+                            </View>
+                        );
+                    }
+
+                    return <Ionicons name={iconName} size={size} color={color} />;
+                },
+                tabBarActiveTintColor: '#ff2442',
+                tabBarInactiveTintColor: '#999',
+                tabBarStyle: {
+                    height: 60,
+                    paddingBottom: 8,
+                    paddingTop: 8,
+                },
+                tabBarLabelStyle: {
+                    fontSize: 12,
+                },
+            })}
+        >
+            <Tab.Screen
+                name="HomeTab"
+                component={HomeScreen}
+                options={({ navigation }) => ({
+                    title: '首页',
+                    headerTitle: '发现',
+                    headerRight: () => (
+                        <TouchableOpacity
+                            onPress={() => {
+                                // 使用 navigate 跳转到 Stack 导航中的 Search
+                                navigation.getParent()?.navigate('Search');
+                            }}
+                            style={{ marginRight: 16 }}
+                        >
+                            <Ionicons name="search" size={24} color="#333" />
+                        </TouchableOpacity>
+                    ),
+                })}
+            />
+            <Tab.Screen
+                name="Mall"
+                component={MallScreen}
+                options={{
+                    title: '商城',
+                    headerTitle: '商城',
+                }}
+            />
+            <Tab.Screen
+                name="CreatePostTab"
+                component={CreatePostScreen}
+                options={{
+                    title: '',
+                    tabBarLabel: () => null,
+                    headerShown: false,
+                }}
+                listeners={({ navigation }) => ({
+                    tabPress: (e) => {
+                        e.preventDefault();
+                        navigation.getParent()?.navigate('CreatePost');
+                    },
+                })}
+            />
+            <Tab.Screen
+                name="Messages"
+                component={MessagesScreen}
+                options={{
+                    title: '消息',
+                    headerTitle: '消息',
+                }}
+            />
+            <Tab.Screen
+                name="ProfileTab"
+                component={ProfileScreen}
+                options={{
+                    title: '我',
+                    headerTitle: '个人主页',
+                }}
+            />
+        </Tab.Navigator>
+    );
+}
 
 export default function AppNavigator() {
     const { isAuthenticated, isLoading } = useAuth();
 
     if (isLoading) {
-        return null; // 或者显示启动屏
+        return null;
     }
 
     return (
@@ -59,18 +169,8 @@ export default function AppNavigator() {
                     <>
                         <Stack.Screen
                             name="Home"
-                            component={HomeScreen}
-                            options={({ navigation }) => ({
-                                title: '发现',
-                                headerRight: () => (
-                                    <TouchableOpacity
-                                        onPress={() => navigation.navigate('Profile', {})}
-                                        style={{ marginRight: 8 }}
-                                    >
-                                        <Ionicons name="person-circle-outline" size={28} color="#333" />
-                                    </TouchableOpacity>
-                                ),
-                            })}
+                            component={MainTabs}
+                            options={{ headerShown: false }}
                         />
                         <Stack.Screen
                             name="PostDetail"
@@ -89,10 +189,10 @@ export default function AppNavigator() {
                             }}
                         />
                         <Stack.Screen
-                            name="Profile"
-                            component={ProfileScreen}
+                            name="Search"
+                            component={SearchScreen}
                             options={{
-                                title: '个人主页',
+                                title: '搜索',
                                 headerBackTitle: '返回',
                             }}
                         />
@@ -102,3 +202,20 @@ export default function AppNavigator() {
         </NavigationContainer>
     );
 }
+
+const styles = StyleSheet.create({
+    addButton: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: '#ff2442',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: -20,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+        elevation: 5,
+    },
+});

@@ -71,9 +71,14 @@ xhs-clone/
 ### 1️⃣ 启动基础设施
 
 ```bash
-# 启动 PostgreSQL 和 MinIO
-docker-compose up -d
+# 停止服务
+docker-compose down
 
+# 重新构建后端
+docker-compose build backend
+
+# 启动
+docker-compose up -d
 # 验证服务
 # PostgreSQL: localhost:5432
 # MinIO 控制台: http://localhost:9001 (minioadmin/minioadmin123)

@@ -24,6 +24,8 @@ public class StorageService {
     @Value("${minio.endpoint}")
     private String endpoint;
 
+    @Value("${minio.external-endpoint:}")
+    private String externalEndpoint;
     @PostConstruct
     public void init() {
         try {
@@ -61,7 +63,9 @@ public class StorageService {
                         .build()
         );
 
-        // 返回访问 URL
+        if (externalEndpoint != null && !externalEndpoint.isEmpty()) {
+            return externalEndpoint + "/" + bucketName + "/" + filename;
+        }
         return endpoint + "/" + bucketName + "/" + filename;
     }
 }

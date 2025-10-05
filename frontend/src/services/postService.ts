@@ -28,6 +28,14 @@ export const postService = {
         return response.data;
     },
 
+    // 搜索笔记
+    async searchPosts(keyword: string): Promise<Post[]> {
+        const response = await api.get('/posts/search', {
+            params: { q: keyword }
+        });
+        return response.data;
+    },
+
     // 获取单个笔记
     async getPost(id: number): Promise<Post> {
         const response = await api.get(`/posts/${id}`);
@@ -54,6 +62,10 @@ export const postService = {
             },
         });
         return response.data;
+    },
+
+    async deletePost(postId: number): Promise<void> {
+        await api.delete(`/posts/${postId}`);
     },
 
     // 点赞

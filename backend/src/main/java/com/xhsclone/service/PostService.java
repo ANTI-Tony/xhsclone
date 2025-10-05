@@ -67,4 +67,12 @@ public class PostService {
 
         postRepository.delete(post);
     }
+
+    @Transactional(readOnly = true)
+    public List<PostResponse> searchPosts(String keyword) {
+        return postRepository.findByTitleContainingOrContentContainingOrderByCreatedAtDesc(keyword, keyword)
+                .stream()
+                .map(PostResponse::new)
+                .collect(Collectors.toList());
+    }
 }

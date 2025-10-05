@@ -32,6 +32,12 @@ public class PostController {
         return ResponseEntity.ok(postService.getAllPosts());
     }
 
+    // 搜索笔记
+    @GetMapping("/search")
+    public ResponseEntity<List<PostResponse>> searchPosts(@RequestParam("q") String keyword) {
+        return ResponseEntity.ok(postService.searchPosts(keyword));
+    }
+
     // 获取单个笔记
     @GetMapping("/{id}")
     public ResponseEntity<PostResponse> getPost(@PathVariable Long id) {

@@ -51,6 +51,7 @@ services:
       SPRING_DATASOURCE_USERNAME: xhsuser
       SPRING_DATASOURCE_PASSWORD: xhspass123
       MINIO_ENDPOINT: http://minio:9000
+      MINIO_EXTERNAL_ENDPOINT: http://192.168.0.250:9000
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin123
     ports:
