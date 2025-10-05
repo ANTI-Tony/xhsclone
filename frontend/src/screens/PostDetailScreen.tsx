@@ -15,6 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { postService } from '../services/postService';
 import { Post, Comment } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import CommentItem from '../components/CommentItem';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function PostDetailScreen({ route, navigation }: any) {
     const { postId } = route.params;
@@ -34,7 +36,8 @@ export default function PostDetailScreen({ route, navigation }: any) {
         try {
             const data = await postService.getPost(postId);
             setPost(data);
-            setLiked((data as any).isLiked || false);
+            // 暂时默认为未点赞，后续可以从后端获取
+            setLiked(false);
         } catch (error) {
             Alert.alert('错误', '加载笔记失败');
         }

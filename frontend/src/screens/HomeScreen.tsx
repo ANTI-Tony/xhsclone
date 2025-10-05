@@ -1,26 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import {
     View,
-    Text,
     FlatList,
-    Image,
     TouchableOpacity,
     StyleSheet,
     RefreshControl,
 } from 'react-native';
 import { postService, Post } from '../services/postService';
 import { Ionicons } from '@expo/vector-icons';
+import PostCard from '../components/PostCard';
+import LoadingSpinner from '../components/LoadingSpinner';
+import EmptyState from '../components/EmptyState';
+import NetworkError from '../components/NetworkError';
 
 export default function HomeScreen({ navigation }: any) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [refreshing, setRefreshing] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     const loadPosts = async () => {
         try {
+            setError(null);
             const data = await postService.getAllPosts();
             setPosts(data);
-        } catch (error) {
-            console.error('Failed to load posts:', error);
+        } catch (err: any) {
+            console.error('Failed to load posts:', err);
+            setError(err.message || '加载失败');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -34,43 +42,38 @@ export default function HomeScreen({ navigation }: any) {
         setRefreshing(false);
     };
 
-    const renderPost = ({ item }: { item: Post }) => (
-        <TouchableOpacity
-            style={styles.postCard}
-            onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
-        >
-            {item.imageUrl && (
-                <Image source={{ uri: item.imageUrl }} style={styles.postImage} />
-            )}
-            <View style={styles.postContent}>
-                <Text style={styles.postTitle}>{item.title}</Text>
-                <Text style={styles.postText} numberOfLines={2}>
-                    {item.content}
-                </Text>
-                <View style={styles.postFooter}>
-                    <View style={styles.authorInfo}>
-                        <Image
-                            source={{ uri: item.author.avatarUrl || 'https://via.placeholder.com/30' }}
-                            style={styles.avatar}
-                        />
-                        <Text style={styles.authorName}>{item.author.username}</Text>
-                    </View>
-                    <View style={styles.stats}>
-                        <Ionicons name="heart-outline" size={16} color="#666" />
-                        <Text style={styles.statText}>{item.likeCount}</Text>
-                        <Ionicons name="chatbubble-outline" size={16} color="#666" />
-                        <Text style={styles.statText}>{item.commentCount}</Text>
-                    </View>
-                </View>
+    if (loading) {
+        return <LoadingSpinner message="加载中..." />;
+    }
+
+    if (error) {
+        return <NetworkError onRetry={loadPosts} message={error} />;
+    }
+
+    if (posts.length === 0) {
+        return (
+            <View style={styles.container}>
+                <EmptyState
+                    icon="images-outline"
+                    title="还没有笔记"
+                    message="成为第一个分享内容的人"
+                    actionText="发布笔记"
+                    onAction={() => navigation.navigate('CreatePost')}
+                />
             </View>
-        </TouchableOpacity>
-    );
+        );
+    }
 
     return (
         <View style={styles.container}>
             <FlatList
                 data={posts}
-                renderItem={renderPost}
+                renderItem={({ item }) => (
+                    <PostCard
+                        post={item}
+                        onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
+                    />
+                )}
                 keyExtractor={(item) => item.id.toString()}
                 refreshControl={
                     <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -94,59 +97,6 @@ const styles = StyleSheet.create({
     },
     listContent: {
         padding: 10,
-    },
-    postCard: {
-        backgroundColor: '#fff',
-        borderRadius: 12,
-        marginBottom: 12,
-        overflow: 'hidden',
-    },
-    postImage: {
-        width: '100%',
-        height: 200,
-        resizeMode: 'cover',
-    },
-    postContent: {
-        padding: 12,
-    },
-    postTitle: {
-        fontSize: 16,
-        fontWeight: 'bold',
-        marginBottom: 6,
-    },
-    postText: {
-        fontSize: 14,
-        color: '#666',
-        marginBottom: 12,
-    },
-    postFooter: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    authorInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    avatar: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        marginRight: 6,
-    },
-    authorName: {
-        fontSize: 12,
-        color: '#333',
-    },
-    stats: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-    },
-    statText: {
-        fontSize: 12,
-        color: '#666',
-        marginRight: 8,
     },
     fab: {
         position: 'absolute',

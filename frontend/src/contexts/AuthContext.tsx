@@ -23,33 +23,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, []);
 
     const checkAuth = async () => {
+        console.log('🔵 [AuthContext] 检查认证状态');
         try {
             const token = await AsyncStorage.getItem('token');
+            console.log('🔑 [AuthContext] Token 存在:', !!token);
+
             if (token) {
                 const userData = await authService.getCurrentUser();
+                console.log('✅ [AuthContext] 用户已认证:', userData.email);
                 setUser(userData);
+            } else {
+                console.log('⚠️ [AuthContext] 无 Token，未登录');
             }
         } catch (error) {
-            console.log('Not authenticated');
+            console.error('❌ [AuthContext] 认证检查失败:', error);
+            await AsyncStorage.removeItem('token');
         } finally {
             setIsLoading(false);
+            console.log('✅ [AuthContext] 认证检查完成');
         }
     };
 
     const login = async (data: LoginRequest) => {
+        console.log('🔵 [AuthContext] 执行登录:', data.email);
         const response = await authService.login(data);
+        console.log('✅ [AuthContext] 设置用户信息:', response.user);
         setUser(response.user);
     };
 
     const register = async (data: RegisterRequest) => {
+        console.log('🔵 [AuthContext] 执行注册:', data.email);
         const response = await authService.register(data);
+        console.log('✅ [AuthContext] 设置用户信息:', response.user);
         setUser(response.user);
     };
 
     const logout = async () => {
+        console.log('🔵 [AuthContext] 执行登出');
         await authService.logout();
         setUser(null);
+        console.log('✅ [AuthContext] 用户已登出');
     };
+
+    console.log('🔄 [AuthContext] 当前状态:', {
+        isLoading,
+        isAuthenticated: !!user,
+        userEmail: user?.email,
+    });
 
     return (
         <AuthContext.Provider
