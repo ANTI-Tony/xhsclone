@@ -53,17 +53,29 @@ export default function PostDetailScreen({ route, navigation }: any) {
     };
 
     const handleLike = async () => {
+        const previousLikedState = liked;
+        const previousPost = post;
+
+        // 乐观更新 UI
+        setLiked(!liked);
+        if (post) {
+            setPost({
+                ...post,
+                likeCount: liked ? post.likeCount - 1 : post.likeCount + 1
+            });
+        }
+
         try {
-            if (liked) {
+            if (previousLikedState) {
                 await postService.unlikePost(postId);
             } else {
                 await postService.likePost(postId);
             }
-            setLiked(!liked);
-            // 重新加载笔记以更新点赞数
-            loadPost();
-        } catch (error) {
-            Alert.alert('错误', '操作失败');
+        } catch (error: any) {
+            // 如果失败，回滚状态
+            setLiked(previousLikedState);
+            setPost(previousPost);
+            Alert.alert('操作失败', error.response?.data?.message || '请稍后重试');
         }
     };
 
@@ -86,11 +98,7 @@ export default function PostDetailScreen({ route, navigation }: any) {
     };
 
     if (!post) {
-        return (
-            <View style={styles.container}>
-                <Text>加载中...</Text>
-            </View>
-        );
+        return <LoadingSpinner message="加载笔记中..." />;
     }
 
     return (
@@ -146,19 +154,7 @@ export default function PostDetailScreen({ route, navigation }: any) {
                     <View style={styles.commentsSection}>
                         <Text style={styles.commentsTitle}>评论 ({comments.length})</Text>
                         {comments.map((comment) => (
-                            <View key={comment.id} style={styles.commentItem}>
-                                <Image
-                                    source={{ uri: comment.author.avatarUrl || 'https://via.placeholder.com/32' }}
-                                    style={styles.commentAvatar}
-                                />
-                                <View style={styles.commentContent}>
-                                    <Text style={styles.commentAuthor}>{comment.author.username}</Text>
-                                    <Text style={styles.commentText}>{comment.content}</Text>
-                                    <Text style={styles.commentDate}>
-                                        {new Date(comment.createdAt).toLocaleDateString('zh-CN')}
-                                    </Text>
-                                </View>
-                            </View>
+                            <CommentItem key={comment.id} comment={comment} />
                         ))}
                     </View>
                 </View>
@@ -262,33 +258,6 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: '600',
         marginBottom: 16,
-    },
-    commentItem: {
-        flexDirection: 'row',
-        marginBottom: 16,
-    },
-    commentAvatar: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        marginRight: 12,
-    },
-    commentContent: {
-        flex: 1,
-    },
-    commentAuthor: {
-        fontSize: 14,
-        fontWeight: '600',
-        marginBottom: 4,
-    },
-    commentText: {
-        fontSize: 14,
-        color: '#333',
-        marginBottom: 4,
-    },
-    commentDate: {
-        fontSize: 12,
-        color: '#999',
     },
     commentInput: {
         flexDirection: 'row',

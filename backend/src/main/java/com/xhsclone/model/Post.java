@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -39,10 +40,12 @@ public class Post {
 
     // 一对多关系：笔记的评论
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Comment> comments;
 
     // 一对多关系：笔记的点赞
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Like> likes;
 
     // 辅助方法：获取点赞数
@@ -53,5 +56,15 @@ public class Post {
     // 辅助方法：获取评论数
     public int getCommentCount() {
         return comments != null ? comments.size() : 0;
+    }
+
+    // 重写 toString 避免懒加载异常
+    @Override
+    public String toString() {
+        return "Post{" +
+                "id=" + id +
+                ", title='" + title + '\'' +
+                ", author=" + (author != null ? author.getUsername() : "null") +
+                '}';
     }
 }

@@ -85,7 +85,10 @@ export default function CreatePostScreen({ navigation }: any) {
             Alert.alert('成功', '笔记发布成功', [
                 {
                     text: '确定',
-                    onPress: () => navigation.goBack(),
+                    onPress: () => {
+                        // 返回首页并刷新
+                        navigation.navigate('Home');
+                    },
                 },
             ]);
         } catch (error: any) {

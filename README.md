@@ -79,19 +79,6 @@ docker-compose up -d
 # MinIO 控制台: http://localhost:9001 (minioadmin/minioadmin123)
 ```
 
-### 2️⃣ 启动后端
-
-```bash
-cd backend
-
-# 使用 Maven 运行
-./mvnw spring-boot:run
-
-# 或使用 IDE 运行 XhsCloneApplication.java
-```
-
-后端将运行在 `http://localhost:8080`
-
 ### 3️⃣ 启动前端
 
 ```bash
@@ -106,26 +93,6 @@ npm start
 # 然后按 'i' 启动 iOS 模拟器
 # 或按 'a' 启动 Android 模拟器
 ```
-
-### 4️⃣ 配置前端 API 地址
-
-修改 `frontend/src/services/api.ts`：
-
-```typescript
-// 替换为你的电脑 IP 地址
-const API_URL = 'http://192.168.x.x:8080/api';
-```
-
-**获取 IP 地址：**
-```bash
-# macOS/Linux
-ifconfig | grep "inet "
-
-# Windows
-ipconfig
-```
-
----
 
 ## 📊 数据库设计
 

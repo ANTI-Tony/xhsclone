@@ -12,6 +12,7 @@ import PostCard from '../components/PostCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import NetworkError from '../components/NetworkError';
+import { useFocusEffect } from '@react-navigation/native';
 
 export default function HomeScreen({ navigation }: any) {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -35,6 +36,13 @@ export default function HomeScreen({ navigation }: any) {
     useEffect(() => {
         loadPosts();
     }, []);
+
+    // 每次页面获得焦点时刷新
+    useFocusEffect(
+        React.useCallback(() => {
+            loadPosts();
+        }, [])
+    );
 
     const onRefresh = async () => {
         setRefreshing(true);
@@ -74,7 +82,7 @@ export default function HomeScreen({ navigation }: any) {
                         onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
                     />
                 )}
-                keyExtractor={(item) => item.id.toString()}
+                keyExtractor={(item, index) => item.id?.toString() || `post-${index}`}
                 refreshControl={
                     <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
                 }
