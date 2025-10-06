@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
+import { ChatProvider } from '../contexts/ChatContext';  // 新增
 
 // 导入页面
 import LoginScreen from '../screens/LoginScreen';
@@ -15,6 +16,7 @@ import CreatePostScreen from '../screens/CreatePostScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import MallScreen from '../screens/MallScreen';
 import MessagesScreen from '../screens/MessagesScreen';
+import ChatScreen from '../screens/ChatScreen';  // 新增
 import SearchScreen from '../screens/SearchScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 
@@ -75,7 +77,6 @@ function MainTabs() {
                     headerRight: () => (
                         <TouchableOpacity
                             onPress={() => {
-                                // 使用 navigate 跳转到 Stack 导航中的 Search
                                 navigation.getParent()?.navigate('Search');
                             }}
                             style={{ marginRight: 16 }}
@@ -113,7 +114,7 @@ function MainTabs() {
                 component={MessagesScreen}
                 options={{
                     title: '消息',
-                    headerTitle: '消息',
+                    headerShown: false,  // 改为 false，让 MessagesScreen 自己控制头部
                 }}
             />
             <Tab.Screen
@@ -137,73 +138,82 @@ export default function AppNavigator() {
 
     return (
         <NavigationContainer>
-            <Stack.Navigator
-                screenOptions={{
-                    headerStyle: {
-                        backgroundColor: '#fff',
-                    },
-                    headerTintColor: '#333',
-                    headerTitleStyle: {
-                        fontWeight: 'bold',
-                    },
-                }}
-            >
-                {!isAuthenticated ? (
-                    <>
-                        <Stack.Screen
-                            name="Login"
-                            component={LoginScreen}
-                            options={{ headerShown: false }}
-                        />
-                        <Stack.Screen
-                            name="Register"
-                            component={RegisterScreen}
-                            options={{
-                                title: '注册',
-                                headerBackTitle: '返回',
-                            }}
-                        />
-                    </>
-                ) : (
-                    <>
-                        <Stack.Screen
-                            name="Home"
-                            component={MainTabs}
-                            options={{ headerShown: false }}
-                        />
-                        <Stack.Screen
-                            name="PostDetail"
-                            component={PostDetailScreen}
-                            options={{
-                                title: '笔记详情',
-                                headerBackTitle: '返回',
-                            }}
-                        />
-                        <Stack.Screen
-                            name="CreatePost"
-                            component={CreatePostScreen}
-                            options={{
-                                title: '发布笔记',
-                                headerBackTitle: '取消',
-                            }}
-                        />
-                        <Stack.Screen
-                            name="Search"
-                            component={SearchScreen}
-                            options={{
-                                title: '搜索',
-                                headerBackTitle: '返回',
-                            }}
-                        />
-                        {/* 新增：编辑资料页面 */}
-                        <Stack.Screen
-                            name="EditProfile"
-                            component={EditProfileScreen}
-                            options={{ headerShown: false }}
-                        />
-                    </>
-                )}
-            </Stack.Navigator>
+            <ChatProvider>  {/* 包裹整个导航 */}
+                <Stack.Navigator
+                    screenOptions={{
+                        headerStyle: {
+                            backgroundColor: '#fff',
+                        },
+                        headerTintColor: '#333',
+                        headerTitleStyle: {
+                            fontWeight: 'bold',
+                        },
+                    }}
+                >
+                    {!isAuthenticated ? (
+                        <>
+                            <Stack.Screen
+                                name="Login"
+                                component={LoginScreen}
+                                options={{ headerShown: false }}
+                            />
+                            <Stack.Screen
+                                name="Register"
+                                component={RegisterScreen}
+                                options={{
+                                    title: '注册',
+                                    headerBackTitle: '返回',
+                                }}
+                            />
+                        </>
+                    ) : (
+                        <>
+                            <Stack.Screen
+                                name="Home"
+                                component={MainTabs}
+                                options={{ headerShown: false }}
+                            />
+                            <Stack.Screen
+                                name="PostDetail"
+                                component={PostDetailScreen}
+                                options={{
+                                    title: '笔记详情',
+                                    headerBackTitle: '返回',
+                                }}
+                            />
+                            <Stack.Screen
+                                name="CreatePost"
+                                component={CreatePostScreen}
+                                options={{
+                                    title: '发布笔记',
+                                    headerBackTitle: '取消',
+                                }}
+                            />
+                            <Stack.Screen
+                                name="Search"
+                                component={SearchScreen}
+                                options={{
+                                    title: '搜索',
+                                    headerBackTitle: '返回',
+                                }}
+                            />
+                            <Stack.Screen
+                                name="EditProfile"
+                                component={EditProfileScreen}
+                                options={{ headerShown: false }}
+                            />
+                            {/* 新增：聊天详情页 */}
+                            <Stack.Screen
+                                name="Chat"
+                                component={ChatScreen}
+                                options={{
+                                    headerBackTitle: '返回',
+                                }}
+                            />
+                        </>
+                    )}
+                </Stack.Navigator>
+            </ChatProvider>  {/* 结束包裹 */}
         </NavigationContainer>
     );
 }

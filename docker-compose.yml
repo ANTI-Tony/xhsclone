@@ -54,6 +54,7 @@ services:
       MINIO_EXTERNAL_ENDPOINT: http://192.168.0.250:9000
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin123
+      JWT_SECRET: xhs-clone-super-secret-key-2024-change-this-in-production
     ports:
       - "8080:8080"
     depends_on:
@@ -63,6 +64,31 @@ services:
         condition: service_healthy
     networks:
       - xhs-network
+
+  # Go 聊天服务
+  chat-service:
+    build:
+      context: ./chat-service
+      dockerfile: Dockerfile
+    container_name: xhs-chat
+    environment:
+      PORT: 8081
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: xhsuser
+      DB_PASSWORD: xhspass123
+      DB_NAME: xhsdb
+      JWT_SECRET: xhs-clone-super-secret-key-2024-change-this-in-production
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_started  # 等待 Spring Boot 启动
+    networks:
+      - xhs-network
+    restart: unless-stopped
 
 volumes:
   postgres_data:

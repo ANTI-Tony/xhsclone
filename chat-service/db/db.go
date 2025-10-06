@@ -4,8 +4,9 @@ import (
 	"chat-service/config"
 	"database/sql"
 	"fmt"
-	_ "github.com/lib/pq"
 	"log"
+
+	_ "github.com/lib/pq"
 )
 
 func InitDB(cfg *config.Config) *sql.DB {
@@ -36,9 +37,7 @@ func createTables(db *sql.DB) {
         receiver_id BIGINT NOT NULL,
         content TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT NOW(),
-        read BOOLEAN DEFAULT FALSE,
-        FOREIGN KEY (sender_id) REFERENCES users(id),
-        FOREIGN KEY (receiver_id) REFERENCES users(id)
+        read BOOLEAN DEFAULT FALSE
     );
 
     CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id);

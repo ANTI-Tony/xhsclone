@@ -70,4 +70,8 @@ export type RootStackParamList = {
     Profile: { userId?: number } | undefined;
     Search: undefined;
     EditProfile: undefined;
+    Chat: {
+        userId: number;
+        username: string;
+    };
 };
