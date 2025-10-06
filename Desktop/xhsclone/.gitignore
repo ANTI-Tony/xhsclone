@@ -1,0 +1,184 @@
+# ============================================
+# XHS Clone Project .gitignore
+# ============================================
+
+# ==================== 通用 ====================
+.DS_Store
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.idea/
+.vscode/
+*.iml
+
+# ==================== 后端 (Spring Boot) ====================
+
+# Maven
+backend/target/
+backend/pom.xml.tag
+backend/pom.xml.releaseBackup
+backend/pom.xml.versionsBackup
+backend/pom.xml.next
+backend/release.properties
+backend/dependency-reduced-pom.xml
+backend/buildNumber.properties
+backend/.mvn/timing.properties
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Gradle (如果使用)
+backend/.gradle/
+backend/build/
+backend/!gradle/wrapper/gradle-wrapper.jar
+backend/!**/src/main/**/build/
+backend/!**/src/test/**/build/
+
+# Spring Boot
+backend/HELP.md
+backend/.apt_generated
+backend/.classpath
+backend/.factorypath
+backend/.project
+backend/.settings
+backend/.springBeans
+backend/.sts4-cache
+backend/bin/
+backend/!**/src/main/**/bin/
+backend/!**/src/test/**/bin/
+
+# IntelliJ IDEA
+backend/*.iws
+backend/*.iml
+backend/*.ipr
+backend/out/
+backend/!**/src/main/**/out/
+backend/!**/src/test/**/out/
+
+# Eclipse
+backend/.apt_generated
+backend/.settings/
+backend/.loadpath
+backend/.recommenders
+
+# NetBeans
+backend/nbproject/private/
+backend/nbbuild/
+backend/dist/
+backend/nbdist/
+backend/.nb-gradle/
+
+# ==================== 前端 (React Native / Expo) ====================
+
+# Node
+frontend/node_modules/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/lerna-debug.log*
+frontend/.pnpm-debug.log*
+
+# Expo
+frontend/.expo/
+frontend/.expo-shared/
+frontend/dist/
+frontend/web-build/
+
+# React Native
+frontend/.bundle/
+frontend/android/
+frontend/ios/
+frontend/*.jks
+frontend/*.p8
+frontend/*.p12
+frontend/*.key
+frontend/*.mobileprovision
+frontend/*.orig.*
+
+# Metro
+frontend/.metro-health-check*
+
+# 环境变量
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# macOS
+frontend/.DS_Store
+
+# Temporary files
+frontend/*.tmp
+frontend/*.temp
+
+# Testing
+frontend/coverage/
+frontend/.nyc_output/
+
+# Production
+frontend/build/
+
+# ==================== Docker & 数据库 ====================
+
+# Docker volumes (持久化数据)
+postgres_data/
+minio_data/
+
+# 数据库备份
+*.sql
+*.db
+*.sqlite
+
+# ==================== 敏感信息 ====================
+
+# 配置文件（包含密码等敏感信息）
+# 注意: application.yml 应该提交，但要确保敏感信息使用环境变量
+# backend/src/main/resources/application-prod.yml
+
+# JWT Secret (如果单独存储)
+*.secret
+*.key
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+.env.production
+
+# ==================== 其他 ====================
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+
+# 编辑器
+*.sublime-project
+*.sublime-workspace
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ==================== 可选：开发工具 ====================
+
+# Postman collections (如果不想提交)
+# *.postman_collection.json
+
+# API 文档生成
+# backend/src/main/resources/static/docs/
+
+# ==================== 自定义 ====================
+
+# 上传的用户文件（如果存在本地）
+uploads/
+static/uploads/
+
+# 日志文件
+logs/
+*.log
+
+# 临时文件夹
+tmp/
+temp/
