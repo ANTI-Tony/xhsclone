@@ -27,10 +27,8 @@ class ChatService {
                 throw new Error('No token found');
             }
 
-            // 连接 WebSocket，带上 JWT token
-            // 注意：React Native 的 WebSocket 不支持 headers
-            // 需要通过 URL 参数传递 token
-            this.ws = new WebSocket(`ws://localhost:8081/ws?token=${encodeURIComponent(token)}`);
+            // 通过 Nginx 连接 WebSocket
+            this.ws = new WebSocket(`ws://192.168.0.250/ws?token=${encodeURIComponent(token)}`);
 
             this.ws.onopen = () => {
                 console.log('✅ WebSocket connected');

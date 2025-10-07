@@ -1,7 +1,8 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_URL = 'http://localhost:8081/api';
+// 通过 Nginx 统一入口
+const API_URL = 'http://192.168.0.250/chat';
 
 export interface Conversation {
     userId: number;

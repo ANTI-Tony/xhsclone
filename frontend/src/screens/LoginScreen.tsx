@@ -34,22 +34,6 @@ export default function LoginScreen({ navigation }: any) {
         }
     };
 
-    // 快捷测试登录
-    const handleTestLogin = async () => {
-        setEmail('test@example.com');
-        setPassword('123456');
-
-        // 自动登录
-        setLoading(true);
-        try {
-            await login({ email: 'test@example.com', password: '123456' });
-        } catch (error: any) {
-            Alert.alert('登录失败', error.response?.data?.message || '请先注册测试账号');
-        } finally {
-            setLoading(false);
-        }
-    };
-
     return (
         <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -85,17 +69,6 @@ export default function LoginScreen({ navigation }: any) {
                 >
                     <Text style={styles.buttonText}>
                         {loading ? '登录中...' : '登录'}
-                    </Text>
-                </TouchableOpacity>
-
-                {/* 快捷测试登录按钮 */}
-                <TouchableOpacity
-                    style={styles.testButton}
-                    onPress={handleTestLogin}
-                    disabled={loading}
-                >
-                    <Text style={styles.testButtonText}>
-                        使用测试账号登录 (test@example.com)
                     </Text>
                 </TouchableOpacity>
 

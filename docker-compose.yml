@@ -90,6 +90,23 @@ services:
       - xhs-network
     restart: unless-stopped
 
+  # Nginx 反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: xhs-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - chat-service
+    networks:
+      - xhs-network
+    restart: unless-stopped
+
+
+
 volumes:
   postgres_data:
   minio_data:
