@@ -28,7 +28,7 @@ class ChatService {
             }
 
             // 通过 Nginx 连接 WebSocket
-            this.ws = new WebSocket(`ws://192.168.0.250/ws?token=${encodeURIComponent(token)}`);
+            this.ws = new WebSocket(`ws://192.168.0.250:8082/ws?token=${encodeURIComponent(token)}`);
 
             this.ws.onopen = () => {
                 console.log('✅ WebSocket connected');

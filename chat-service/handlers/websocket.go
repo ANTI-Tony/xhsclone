@@ -3,54 +3,50 @@ package handlers
 import (
 	"log"
 	"net/http"
-	"os"
-	"strings"
 
-	"github.com/golang-jwt/jwt/v5"
+	"github.com/gorilla/websocket"
 )
 
+var upgrader = websocket.Upgrader{
+	ReadBufferSize:  1024,
+	WriteBufferSize: 1024,
+	CheckOrigin: func(r *http.Request) bool {
+		// 开发环境允许所有来源
+		// 生产环境应该检查 Origin
+		origin := r.Header.Get("Origin")
+		log.Printf("🔍 WebSocket Origin: %s", origin)
+		return true // 允许所有来源（开发环境）
+	},
+}
+
 func ServeWs(hub *Hub, w http.ResponseWriter, r *http.Request) {
-	// 尝试从多个来源获取 token
-	var tokenString string
-
-	// 1. 从 URL 参数获取（React Native 支持）
-	if token := r.URL.Query().Get("token"); token != "" {
-		tokenString = token
-	} else if auth := r.Header.Get("Authorization"); auth != "" {
-		// 2. 从 Header 获取（Web 支持）
-		tokenString = strings.TrimPrefix(auth, "Bearer ")
-	}
-
-	if tokenString == "" {
-		http.Error(w, "Missing token", http.StatusUnauthorized)
+	// ⭐ 从 context 中获取 userId（由 middleware.JWTAuth 设置）
+	userIDValue := r.Context().Value("userId")
+	if userIDValue == nil {
+		log.Println("❌ No userId in context")
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	// 验证 JWT
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		secret = "your-secret-key"
-	}
-
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		return []byte(secret), nil
-	})
-
-	if err != nil || !token.Valid {
-		http.Error(w, "Invalid token", http.StatusUnauthorized)
+	userID, ok := userIDValue.(int64)
+	if !ok {
+		log.Printf("❌ Invalid userId type: %T", userIDValue)
+		http.Error(w, "Invalid user ID type", http.StatusBadRequest)
 		return
 	}
 
-	claims := token.Claims.(jwt.MapClaims)
-	userID := int64(claims["userId"].(float64))
+	log.Printf("📡 WebSocket connection attempt for user: %d", userID)
 
 	// 升级为 WebSocket
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Println("WebSocket upgrade error:", err)
+		log.Printf("❌ WebSocket upgrade error: %v", err)
 		return
 	}
 
+	log.Printf("✅ WebSocket upgraded successfully for user: %d", userID)
+
+	// 创建客户端
 	client := &Client{
 		hub:    hub,
 		conn:   conn,
@@ -58,8 +54,12 @@ func ServeWs(hub *Hub, w http.ResponseWriter, r *http.Request) {
 		userID: userID,
 	}
 
+	// 注册客户端
 	client.hub.register <- client
 
+	log.Printf("✅ Client registered and starting pumps for user: %d", userID)
+
+	// 启动读写循环
 	go client.writePump()
 	go client.readPump()
 }

@@ -196,7 +196,19 @@ const ChatScreen = () => {
                 <TouchableOpacity style={styles.addButton}>
                     <Text style={styles.addIcon}>➕</Text>
                 </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[
+                        styles.sendButton,
+                        !inputText.trim() && styles.sendButtonDisabled
+                    ]}
+                    onPress={handleSend}
+                    disabled={!inputText.trim()}
+                >
+                    <Text style={styles.sendIcon}>✈️</Text>
+                </TouchableOpacity>
             </View>
+
         </KeyboardAvoidingView>
     );
 };
@@ -389,6 +401,21 @@ const styles = StyleSheet.create({
     },
     addIcon: {
         fontSize: 20,
+    },
+    sendButton: {
+        width: 36,
+        height: 36,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#95EC69',
+        borderRadius: 18,
+        marginLeft: 4,
+    },
+    sendButtonDisabled: {
+        backgroundColor: '#E0E0E0',
+    },
+    sendIcon: {
+        fontSize: 18,
     },
 });
 

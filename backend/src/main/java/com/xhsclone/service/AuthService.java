@@ -40,8 +40,8 @@ public class AuthService {
 
         user = userRepository.save(user);
 
-        // 生成 Token
-        String token = jwtUtil.generateToken(user.getEmail());
+        // ⭐ 关键修改：传入 email 和 userId
+        String token = jwtUtil.generateToken(user.getEmail(), user.getId());
 
         return new AuthResponse(token, new UserDTO(user));
     }
@@ -57,8 +57,8 @@ public class AuthService {
             throw new RuntimeException("邮箱或密码错误");
         }
 
-        // 生成 Token
-        String token = jwtUtil.generateToken(user.getEmail());
+        // ⭐ 关键修改：传入 email 和 userId
+        String token = jwtUtil.generateToken(user.getEmail(), user.getId());
 
         return new AuthResponse(token, new UserDTO(user));
     }
