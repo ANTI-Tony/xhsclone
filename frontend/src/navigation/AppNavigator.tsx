@@ -5,7 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
-import { ChatProvider } from '../contexts/ChatContext';  // 新增
+import { ChatProvider } from '../contexts/ChatContext';
 
 // 导入页面
 import LoginScreen from '../screens/LoginScreen';
@@ -16,9 +16,10 @@ import CreatePostScreen from '../screens/CreatePostScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import MallScreen from '../screens/MallScreen';
 import MessagesScreen from '../screens/MessagesScreen';
-import ChatScreen from '../screens/ChatScreen';  // 新增
 import SearchScreen from '../screens/SearchScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
+import UserProfileScreen from '../screens/UserProfileScreen';
+import ChatScreen from '../screens/ChatScreen';
 
 import { RootStackParamList } from '../types';
 
@@ -138,7 +139,7 @@ export default function AppNavigator() {
 
     return (
         <NavigationContainer>
-            <ChatProvider>  {/* 包裹整个导航 */}
+            <ChatProvider>
                 <Stack.Navigator
                     screenOptions={{
                         headerStyle: {
@@ -200,6 +201,12 @@ export default function AppNavigator() {
                             <Stack.Screen
                                 name="EditProfile"
                                 component={EditProfileScreen}
+                                options={{ headerShown: false }}
+                            />
+                            {/* 新增：用户主页 */}
+                            <Stack.Screen
+                                name="UserProfile"
+                                component={UserProfileScreen}
                                 options={{ headerShown: false }}
                             />
                             {/* 新增：聊天详情页 */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+ import React, { useEffect, useState } from 'react';
 import {
     View,
     Text,
@@ -146,13 +146,19 @@ export default function PostDetailScreen({ route, navigation }: any) {
                     <Ionicons name="chevron-back" size={28} color="#000" />
                 </TouchableOpacity>
 
-                <View style={styles.authorHeader}>
+                <TouchableOpacity
+                    style={styles.authorHeader}
+                    onPress={() => {
+                        navigation.navigate('UserProfile', { userId: post.author.id });
+                    }}
+                    activeOpacity={0.7}
+                >
                     <Image
                         source={{ uri: post.author.avatarUrl || 'https://via.placeholder.com/32' }}
                         style={styles.headerAvatar}
                     />
                     <Text style={styles.headerAuthorName}>{post.author.username}</Text>
-                </View>
+                </TouchableOpacity>
 
                 <TouchableOpacity
                     onPress={() => setShowMenu(true)}
