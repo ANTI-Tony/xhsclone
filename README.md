@@ -6,7 +6,7 @@
 
 本项目采用前后端分离架构，使用现代化技术栈实现：
 - 📱 **前端**：React Native + Expo
-- 🔧 **后端**：Spring Boot (Java) + Go (聊天服务)
+- 🔧 **后端**：Spring Boot (Java17) + Go (聊天服务)
 - 💾 **数据库**：PostgreSQL
 - 📦 **对象存储**：MinIO
 - 🔀 **反向代理**：Nginx

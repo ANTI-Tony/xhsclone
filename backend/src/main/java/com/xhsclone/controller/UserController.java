@@ -21,7 +21,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
 
-    // ⭐ 修复：添加 final 关键字
     private final UserService userService;
     private final UserRepository userRepository;
     private final PostRepository postRepository;

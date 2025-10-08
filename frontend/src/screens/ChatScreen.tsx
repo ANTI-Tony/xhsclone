@@ -12,54 +12,40 @@ import {
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useChat } from '../contexts/ChatContext';
+import { useAuth } from '../contexts/AuthContext';
+import api from '../services/api';
 import type { Message } from '../services/ConversationService';
-
-// 小红书风格的帖子消息组件
-const PostMessage = ({ content }: { content: string }) => {
-    // 假设 content 是 JSON，包含帖子信息
-    try {
-        const post = JSON.parse(content);
-        return (
-            <View style={styles.postCard}>
-                <Image source={{ uri: post.image }} style={styles.postImage} />
-                <Text style={styles.postText} numberOfLines={2}>
-                    {post.text}
-                </Text>
-                <View style={styles.postAuthor}>
-                    <Image source={{ uri: post.authorAvatar }} style={styles.postAuthorAvatar} />
-                    <Text style={styles.postAuthorName}>{post.authorName}</Text>
-                </View>
-                {/* 表情反应 */}
-                <View style={styles.reactions}>
-                    {post.reactions?.map((reaction: any, index: number) => (
-                        <View key={index} style={styles.reactionItem}>
-                            <Text style={styles.reactionEmoji}>{reaction.emoji}</Text>
-                            <Text style={styles.reactionText}>{reaction.text}</Text>
-                        </View>
-                    ))}
-                </View>
-            </View>
-        );
-    } catch {
-        return <Text style={styles.messageText}>{content}</Text>;
-    }
-};
 
 const ChatScreen = () => {
     const route = useRoute();
     const navigation = useNavigation();
+    const { user } = useAuth(); // ⭐ 获取当前用户信息
     const params = route.params as { userId: number; username: string } | undefined;
     const userId = params?.userId || 0;
     const username = params?.username || '聊天';
 
     const { currentMessages, loadMessages, sendMessage } = useChat();
     const [inputText, setInputText] = useState('');
+    const [otherUserAvatar, setOtherUserAvatar] = useState<string>(''); // ⭐ 对方头像
     const flatListRef = useRef<FlatList>(null);
 
     useEffect(() => {
         navigation.setOptions({ title: username });
         loadMessages(userId);
+
+        // ⭐ 获取对方用户信息
+        fetchOtherUserInfo();
     }, [userId, username, loadMessages, navigation]);
+
+    // ⭐ 获取对方用户头像
+    const fetchOtherUserInfo = async () => {
+        try {
+            const response = await api.get(`/users/${userId}`);
+            setOtherUserAvatar(response.data.avatarUrl || '');
+        } catch (error) {
+            console.error('Failed to fetch user info:', error);
+        }
+    };
 
     useEffect(() => {
         if (currentMessages.length > 0) {
@@ -81,11 +67,20 @@ const ChatScreen = () => {
 
         return (
             <View style={styles.messageWrapper}>
+                {/* ⭐ 对方头像 */}
                 {!isMyMessage && (
-                    <Image
-                        source={{ uri: 'https://placeholder.com/48x48' }}
-                        style={styles.messageAvatar}
-                    />
+                    otherUserAvatar && otherUserAvatar.trim() !== '' ? (
+                        <Image
+                            source={{ uri: otherUserAvatar }}
+                            style={styles.messageAvatar}
+                        />
+                    ) : (
+                        <View style={[styles.messageAvatar, styles.avatarPlaceholder]}>
+                            <Text style={styles.avatarText}>
+                                {username?.[0]?.toUpperCase() || '?'}
+                            </Text>
+                        </View>
+                    )
                 )}
 
                 <View
@@ -111,23 +106,24 @@ const ChatScreen = () => {
                     </View>
                 </View>
 
+                {/* ⭐ 我的头像 */}
                 {isMyMessage && (
-                    <Image
-                        source={{ uri: 'https://placeholder.com/48x48' }}
-                        style={styles.messageAvatar}
-                    />
+                    user?.avatarUrl && user.avatarUrl.trim() !== '' ? (
+                        <Image
+                            source={{ uri: user.avatarUrl }}
+                            style={styles.messageAvatar}
+                        />
+                    ) : (
+                        <View style={[styles.messageAvatar, styles.avatarPlaceholder, styles.myAvatarPlaceholder]}>
+                            <Text style={styles.avatarText}>
+                                {user?.username?.[0]?.toUpperCase() || '我'}
+                            </Text>
+                        </View>
+                    )
                 )}
             </View>
         );
     };
-
-    const renderTimeStamp = (timestamp: string) => (
-        <View style={styles.timestampContainer}>
-            <Text style={styles.timestampText}>
-                {formatMessageTime(timestamp)}
-            </Text>
-        </View>
-    );
 
     return (
         <KeyboardAvoidingView
@@ -147,27 +143,57 @@ const ChatScreen = () => {
 
             {/* 底部快捷表情栏 */}
             <View style={styles.quickReactions}>
-                <TouchableOpacity style={styles.quickReactionItem}>
+                <TouchableOpacity
+                    style={styles.quickReactionItem}
+                    onPress={() => {
+                        setInputText(prev => prev + '🎉');
+                    }}
+                >
                     <Text style={styles.quickReactionEmoji}>🎉</Text>
                     <Text style={styles.quickReactionLabel}>棒</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickReactionItem}>
+                <TouchableOpacity
+                    style={styles.quickReactionItem}
+                    onPress={() => {
+                        setInputText(prev => prev + '😂');
+                    }}
+                >
                     <Text style={styles.quickReactionEmoji}>😂</Text>
                     <Text style={styles.quickReactionLabel}>笑哭了</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickReactionItem}>
+                <TouchableOpacity
+                    style={styles.quickReactionItem}
+                    onPress={() => {
+                        setInputText(prev => prev + '❤️');
+                    }}
+                >
                     <Text style={styles.quickReactionEmoji}>❤️</Text>
                     <Text style={styles.quickReactionLabel}>心心眼</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickReactionItem}>
+                <TouchableOpacity
+                    style={styles.quickReactionItem}
+                    onPress={() => {
+                        setInputText(prev => prev + '🤔');
+                    }}
+                >
                     <Text style={styles.quickReactionEmoji}>🤔</Text>
                     <Text style={styles.quickReactionLabel}>呢</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickReactionItem}>
+                <TouchableOpacity
+                    style={styles.quickReactionItem}
+                    onPress={() => {
+                        setInputText(prev => prev + '😭');
+                    }}
+                >
                     <Text style={styles.quickReactionEmoji}>😭</Text>
                     <Text style={styles.quickReactionLabel}>抽泣</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.quickReactionItem}>
+                <TouchableOpacity
+                    style={styles.quickReactionItem}
+                    onPress={() => {
+                        setInputText(prev => prev + '😍');
+                    }}
+                >
                     <Text style={styles.quickReactionEmoji}>😍</Text>
                     <Text style={styles.quickReactionLabel}>开心</Text>
                 </TouchableOpacity>
@@ -213,14 +239,6 @@ const ChatScreen = () => {
     );
 };
 
-const formatMessageTime = (timestamp: string): string => {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit'
-    });
-};
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -240,6 +258,20 @@ const styles = StyleSheet.create({
         height: 36,
         borderRadius: 18,
         marginHorizontal: 8,
+    },
+    // ⭐ 新增：头像占位符样式
+    avatarPlaceholder: {
+        backgroundColor: '#E0E0E0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    myAvatarPlaceholder: {
+        backgroundColor: '#FF2442',
+    },
+    avatarText: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: 'bold',
     },
     messageContainer: {
         maxWidth: '65%',
@@ -270,69 +302,6 @@ const styles = StyleSheet.create({
     },
     otherText: {
         color: '#000000',
-    },
-    timestampContainer: {
-        alignItems: 'center',
-        marginVertical: 16,
-    },
-    timestampText: {
-        fontSize: 12,
-        color: '#999999',
-    },
-    postCard: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 12,
-        padding: 12,
-        maxWidth: 260,
-    },
-    postImage: {
-        width: '100%',
-        height: 120,
-        borderRadius: 8,
-        marginBottom: 8,
-    },
-    postText: {
-        fontSize: 14,
-        color: '#333333',
-        marginBottom: 8,
-        lineHeight: 20,
-    },
-    postAuthor: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 8,
-    },
-    postAuthorAvatar: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        marginRight: 6,
-    },
-    postAuthorName: {
-        fontSize: 12,
-        color: '#666666',
-    },
-    reactions: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 8,
-        marginTop: 8,
-    },
-    reactionItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F5F5F5',
-        borderRadius: 12,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        gap: 4,
-    },
-    reactionEmoji: {
-        fontSize: 14,
-    },
-    reactionText: {
-        fontSize: 12,
-        color: '#333333',
     },
     quickReactions: {
         flexDirection: 'row',
