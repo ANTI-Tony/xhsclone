@@ -5,6 +5,7 @@ import com.xhsclone.model.Post;
 import com.xhsclone.model.User;
 import com.xhsclone.repository.PostRepository;
 import com.xhsclone.repository.UserRepository;
+import com.xhsclone.service.FollowService;
 import com.xhsclone.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +14,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -24,27 +27,22 @@ public class UserController {
     private final UserService userService;
     private final UserRepository userRepository;
     private final PostRepository postRepository;
+    private final FollowService followService;
 
-    // 获取当前用户信息
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
         log.info("Getting current user: {}", user.getEmail());
         return ResponseEntity.ok(new UserResponse(user));
     }
 
-    // 更新头像
     @PostMapping("/avatar")
     public ResponseEntity<UserResponse> updateAvatar(
             @RequestParam("avatar") MultipartFile avatar,
             @AuthenticationPrincipal User user
     ) {
         log.info("Updating avatar for user: {}", user.getEmail());
-        log.info("File info - name: {}, size: {}, type: {}",
-                avatar.getOriginalFilename(), avatar.getSize(), avatar.getContentType());
-
         try {
             User updatedUser = userService.updateAvatar(user, avatar);
-            log.info("Avatar updated successfully: {}", updatedUser.getAvatarUrl());
             return ResponseEntity.ok(new UserResponse(updatedUser));
         } catch (Exception e) {
             log.error("Failed to update avatar", e);
@@ -52,7 +50,6 @@ public class UserController {
         }
     }
 
-    // 更新个人资料
     @PutMapping("/profile")
     public ResponseEntity<UserResponse> updateProfile(
             @RequestParam(value = "username", required = false) String username,
@@ -60,28 +57,69 @@ public class UserController {
             @AuthenticationPrincipal User user
     ) {
         log.info("Updating profile for user: {}", user.getEmail());
-        log.info("New username: {}, bio: {}", username, bio);
-
         User updatedUser = userService.updateProfile(user, username, bio);
         return ResponseEntity.ok(new UserResponse(updatedUser));
     }
 
-    // 获取用户信息
     @GetMapping("/{userId}")
     public ResponseEntity<?> getUserById(@PathVariable Long userId) {
         return userRepository.findById(userId)
                 .map(user -> {
-                    // 不返回密码
                     user.setPasswordHash(null);
                     return ResponseEntity.ok(user);
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // 获取用户的帖子列表
     @GetMapping("/{userId}/posts")
     public ResponseEntity<List<Post>> getUserPosts(@PathVariable Long userId) {
         List<Post> posts = postRepository.findByAuthorIdOrderByCreatedAtDesc(userId);
         return ResponseEntity.ok(posts);
+    }
+
+    @PostMapping("/{userId}/follow")
+    public ResponseEntity<Map<String, Object>> toggleFollow(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal User user
+    ) {
+        log.info("Toggle follow: user={}, target={}", user.getId(), userId);
+
+        try {
+            boolean isFollowing = followService.toggleFollow(user.getId(), userId);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("isFollowing", isFollowing);
+            response.put("message", isFollowing ? "关注成功" : "取消关注");
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("Failed to toggle follow", e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    @GetMapping("/{userId}/is-following")
+    public ResponseEntity<Map<String, Boolean>> isFollowing(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal User user
+    ) {
+        boolean isFollowing = followService.isFollowing(user.getId(), userId);
+
+        Map<String, Boolean> response = new HashMap<>();
+        response.put("isFollowing", isFollowing);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{userId}/follow-stats")
+    public ResponseEntity<Map<String, Long>> getFollowStats(@PathVariable Long userId) {
+        long followingCount = followService.getFollowingCount(userId);
+        long followerCount = followService.getFollowerCount(userId);
+
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("followingCount", followingCount);
+        stats.put("followerCount", followerCount);
+
+        return ResponseEntity.ok(stats);
     }
 }

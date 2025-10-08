@@ -6,7 +6,7 @@
 
 本项目采用前后端分离架构，使用现代化技术栈实现：
 - 📱 **前端**：React Native + Expo
-- 🔧 **后端**：Spring Boot (Java17) + Go (聊天服务)
+- 🔧 **后端**：Spring Boot (Java) + Go (聊天服务)
 - 💾 **数据库**：PostgreSQL
 - 📦 **对象存储**：MinIO
 - 🔀 **反向代理**：Nginx
@@ -14,25 +14,41 @@
 ## 📋 功能特性
 
 ### ✅ 已实现功能
-- 🔐 用户注册/登录（JWT 认证）
-- 📝 内容发布（图文笔记）
-- 👍 点赞/收藏
-- 💬 评论
-- 👤 个人主页
-- 🔍 搜索
-- 🛍️ 商城（占位）
-- 💌 实时聊天（WebSocket）
+- 🔐 **用户系统**
+    - 用户注册/登录（JWT 认证）
+    - 个人资料编辑
+    - 头像上传
+    - 关注/取消关注
+
+- 📝 **内容功能**
+    - 图文笔记发布
+    - 笔记详情查看
+    - 图片上传（MinIO）
+    - 点赞/收藏
+    - 评论系统
+
+- 💬 **聊天系统**
+    - 实时聊天（WebSocket）
     - 消息列表
     - 聊天界面
     - 实时消息推送
     - 离线消息
+    - 头像显示
+
+- 🔍 **其他功能**
+    - 首页瀑布流
+    - 搜索功能
+    - 商城占位
+    - 个人主页
+    - 关注/粉丝统计
 
 ### 🚧 待完善功能
 - 从用户主页发起聊天
-- 关注/粉丝功能
 - 消息通知红点
-- 图片上传优化
-- 用户资料编辑
+- 图片多图上传
+- 视频笔记
+- 话题标签
+- 搜索优化
 
 ## 🏗️ 项目结构
 
@@ -42,11 +58,33 @@ xhsclone/
 │   ├── src/
 │   │   └── main/
 │   │       ├── java/
-│   │       │   └── com/xhs/
+│   │       │   └── com/xhsclone/
 │   │       │       ├── controller/    # API 控制器
+│   │       │       │   ├── AuthController.java
+│   │       │       │   ├── PostController.java
+│   │       │       │   └── UserController.java
 │   │       │       ├── service/       # 业务逻辑
+│   │       │       │   ├── AuthService.java
+│   │       │       │   ├── UserService.java
+│   │       │       │   ├── FollowService.java
+│   │       │       │   ├── StorageService.java
+│   │       │       │   └── MinioService.java
 │   │       │       ├── model/         # 数据模型
-│   │       │       └── repository/    # 数据访问层
+│   │       │       │   ├── User.java
+│   │       │       │   ├── Post.java
+│   │       │       │   ├── Comment.java
+│   │       │       │   ├── Like.java
+│   │       │       │   └── Follow.java
+│   │       │       ├── repository/    # 数据访问层
+│   │       │       │   ├── UserRepository.java
+│   │       │       │   ├── PostRepository.java
+│   │       │       │   ├── CommentRepository.java
+│   │       │       │   ├── LikeRepository.java
+│   │       │       │   └── FollowRepository.java
+│   │       │       ├── security/      # 安全配置
+│   │       │       │   ├── JwtUtil.java
+│   │       │       │   └── JwtAuthenticationFilter.java
+│   │       │       └── dto/           # 数据传输对象
 │   │       └── resources/
 │   │           └── application.properties
 │   ├── Dockerfile
@@ -75,13 +113,20 @@ xhsclone/
 │   ├── src/
 │   │   ├── screens/          # 页面组件
 │   │   │   ├── LoginScreen.tsx
+│   │   │   ├── RegisterScreen.tsx
 │   │   │   ├── HomeScreen.tsx
 │   │   │   ├── MessagesScreen.tsx
-│   │   │   └── ChatScreen.tsx
+│   │   │   ├── ChatScreen.tsx
+│   │   │   ├── ProfileScreen.tsx
+│   │   │   ├── EditProfileScreen.tsx
+│   │   │   ├── PostDetailScreen.tsx
+│   │   │   └── CreatePostScreen.tsx
 │   │   ├── services/         # API 服务
 │   │   │   ├── api.ts
 │   │   │   ├── chatService.ts
-│   │   │   └── ConversationService.ts
+│   │   │   ├── ConversationService.ts
+│   │   │   ├── postService.ts
+│   │   │   └── userService.ts
 │   │   ├── contexts/         # React Context
 │   │   │   ├── AuthContext.tsx
 │   │   │   └── ChatContext.tsx
@@ -101,7 +146,7 @@ xhsclone/
 ### 前置要求
 
 - Docker & Docker Compose
-- Node.js 16+
+- Node.js 18+
 - Expo CLI
 - iOS 模拟器或 Android 设备
 
@@ -128,11 +173,30 @@ docker-compose logs -f
 **服务端口：**
 - Nginx: `http://localhost:80` (统一入口)
 - Spring Boot: `http://localhost:8080`
-- Go Chat: `http://localhost:8081`
+- Go Chat: `http://localhost:8082`
 - PostgreSQL: `localhost:5432`
 - MinIO: `http://localhost:9000` (API), `http://localhost:9001` (Console)
 
-### 3. 启动前端
+### 3. 初始化数据库
+
+```bash
+# 连接数据库
+docker exec -it xhs-postgres psql -U xhsuser -d xhsdb
+
+# 验证表已创建
+\dt
+
+# 查看表结构
+\d users
+\d posts
+\d messages
+\d follows
+
+# 退出
+\q
+```
+
+### 4. 启动前端
 
 ```bash
 cd frontend
@@ -146,69 +210,148 @@ npm start
 # 在手机上打开 Expo Go 应用扫描二维码
 ```
 
-### 4. 配置前端连接
+### 5. 配置前端连接
 
 如果在真机测试，需要修改 API 地址为局域网 IP：
 
 **frontend/src/services/api.ts:**
 ```typescript
-const BASE_URL = 'http://192.168.0.250';  // 改为你的 IP
+const BASE_URL = 'http://192.168.0.250:8080';  // 改为你的 IP
 ```
 
 **frontend/src/services/ConversationService.ts:**
 ```typescript
-const API_URL = 'http://192.168.0.250/chat';
+const API_URL = 'http://192.168.0.250:8082/api';
 ```
 
 **frontend/src/services/chatService.ts:**
 ```typescript
-this.ws = new WebSocket(`ws://192.168.0.250/ws?token=...`);
+this.ws = new WebSocket(`ws://192.168.0.250:8082/ws?token=...`);
 ```
 
-## 🧪 测试聊天功能
+## 🧪 测试功能
 
-### 方式一：创建测试数据
+### 创建测试用户
+
+```bash
+# 注册用户 1
+curl -X POST http://192.168.0.250:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "Alice",
+    "email": "alice@test.com",
+    "password": "password123"
+  }'
+
+# 注册用户 2
+curl -X POST http://192.168.0.250:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "Bob",
+    "email": "bob@test.com",
+    "password": "password123"
+  }'
+```
+
+### 测试聊天功能
 
 ```bash
 # 连接数据库
 docker exec -it xhs-postgres psql -U xhsuser -d xhsdb
 
-# 查看用户
-SELECT id, username, email FROM users;
+# 插入测试消息
+INSERT INTO messages (sender_id, receiver_id, content, created_at) VALUES 
+(1, 2, '你好！', NOW() - INTERVAL '10 minutes'),
+(2, 1, '你好呀！', NOW() - INTERVAL '8 minutes'),
+(1, 2, '今天天气不错', NOW() - INTERVAL '5 minutes');
 
-# 插入测试消息（假设用户ID为1和2）
-INSERT INTO messages (sender_id, receiver_id, content) VALUES 
-(1, 2, '你好！'),
-(2, 1, '你好呀！');
+# 验证数据
+SELECT * FROM messages ORDER BY created_at DESC;
 
-# 退出
 \q
 ```
 
-### 方式二：完整测试流程
+### 测试关注功能
 
-1. 注册两个测试账号
-2. 在两台设备登录不同账号
-3. 点击"消息" Tab
-4. 查看会话列表
-5. 发送消息测试实时推送
+```bash
+# 获取 token
+TOKEN=$(curl -s -X POST http://192.168.0.250:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"alice@test.com","password":"password123"}' \
+  | jq -r '.token')
+
+# 关注用户 2
+curl -X POST http://192.168.0.250:8080/api/users/2/follow \
+  -H "Authorization: Bearer $TOKEN"
+
+# 检查是否已关注
+curl http://192.168.0.250:8080/api/users/2/is-following \
+  -H "Authorization: Bearer $TOKEN"
+
+# 获取关注统计
+curl http://192.168.0.250:8080/api/users/1/follow-stats
+```
 
 ## 📊 数据库表结构
 
 ### users (用户表)
-- id, username, email, password_hash, avatar_url, bio, created_at
+```sql
+- id (BIGSERIAL PRIMARY KEY)
+- username (VARCHAR(50) UNIQUE)
+- email (VARCHAR(100) UNIQUE)
+- password_hash (VARCHAR(255))
+- avatar_url (VARCHAR(500))
+- bio (TEXT)
+- created_at (TIMESTAMP)
+```
 
 ### posts (帖子表)
-- id, title, content, image_url, author_id, created_at
+```sql
+- id (BIGSERIAL PRIMARY KEY)
+- title (VARCHAR(200))
+- content (TEXT)
+- image_url (VARCHAR(500))
+- author_id (BIGINT REFERENCES users)
+- like_count (INTEGER)
+- created_at (TIMESTAMP)
+```
 
 ### comments (评论表)
-- id, post_id, author_id, content, created_at
+```sql
+- id (BIGSERIAL PRIMARY KEY)
+- post_id (BIGINT REFERENCES posts)
+- author_id (BIGINT REFERENCES users)
+- content (TEXT)
+- created_at (TIMESTAMP)
+```
 
 ### likes (点赞表)
-- id, post_id, user_id, created_at
+```sql
+- id (BIGSERIAL PRIMARY KEY)
+- post_id (BIGINT REFERENCES posts)
+- user_id (BIGINT REFERENCES users)
+- created_at (TIMESTAMP)
+- UNIQUE(post_id, user_id)
+```
 
 ### messages (消息表)
-- id, sender_id, receiver_id, content, created_at, read
+```sql
+- id (BIGSERIAL PRIMARY KEY)
+- sender_id (BIGINT REFERENCES users)
+- receiver_id (BIGINT REFERENCES users)
+- content (TEXT)
+- created_at (TIMESTAMP)
+- read (BOOLEAN)
+```
+
+### follows (关注表)
+```sql
+- id (BIGSERIAL PRIMARY KEY)
+- follower_id (BIGINT REFERENCES users)
+- following_id (BIGINT REFERENCES users)
+- created_at (TIMESTAMP)
+- UNIQUE(follower_id, following_id)
+```
 
 ## 🔧 常用命令
 
@@ -223,6 +366,10 @@ docker-compose down
 
 # 重新构建并启动
 docker-compose up -d --build
+
+# 重新构建特定服务
+docker-compose up -d --build backend
+docker-compose up -d --build chat-service
 
 # 查看日志
 docker-compose logs -f [service-name]
@@ -244,11 +391,24 @@ docker exec -it xhs-postgres psql -U xhsuser -d xhsdb
 \dt
 
 # 查看表结构
-\d table_name
+\d users
+\d messages
+\d follows
 
 # 查看数据
 SELECT * FROM users;
 SELECT * FROM messages ORDER BY created_at DESC LIMIT 10;
+SELECT * FROM follows;
+
+# 查询关注关系
+SELECT 
+    f.id,
+    u1.username as follower,
+    u2.username as following,
+    f.created_at
+FROM follows f
+JOIN users u1 ON f.follower_id = u1.id
+JOIN users u2 ON f.following_id = u2.id;
 
 # 退出
 \q
@@ -270,38 +430,109 @@ npm start -- --clear
 
 # 重置 Metro Bundler
 npm start -- --reset-cache
+
+# 构建生产版本
+expo build:android
+expo build:ios
 ```
 
 ## 🌐 API 接口文档
 
-### Spring Boot APIs (8080)
+### 认证接口 (Spring Boot - 8080)
 
-**认证**
-- POST `/api/auth/register` - 注册
-- POST `/api/auth/login` - 登录
-- GET `/api/auth/me` - 获取当前用户
+```bash
+# 注册
+POST /api/auth/register
+Content-Type: application/json
+{
+  "username": "string",
+  "email": "string",
+  "password": "string"
+}
 
-**帖子**
-- GET `/api/posts` - 获取帖子列表
-- POST `/api/posts` - 创建帖子
-- GET `/api/posts/{id}` - 获取帖子详情
-- POST `/api/posts/{id}/like` - 点赞
+# 登录
+POST /api/auth/login
+Content-Type: application/json
+{
+  "email": "string",
+  "password": "string"
+}
 
-**评论**
-- GET `/api/posts/{id}/comments` - 获取评论
-- POST `/api/posts/{id}/comments` - 发表评论
+# 获取当前用户
+GET /api/auth/me
+Authorization: Bearer {token}
+```
 
-### Go Chat APIs (8081)
+### 用户接口
 
-**HTTP**
-- GET `/api/conversations` - 获取会话列表
-- GET `/api/messages?userId={id}` - 获取聊天记录
+```bash
+# 获取用户信息
+GET /api/users/{userId}
 
-**WebSocket**
-- WS `/ws?token={jwt}` - WebSocket 连接
+# 更新头像
+POST /api/users/avatar
+Authorization: Bearer {token}
+Content-Type: multipart/form-data
+avatar: file
 
-**消息格式：**
-```json
+# 更新个人资料
+PUT /api/users/profile
+Authorization: Bearer {token}
+username=string&bio=string
+
+# 关注/取消关注
+POST /api/users/{userId}/follow
+Authorization: Bearer {token}
+
+# 检查是否已关注
+GET /api/users/{userId}/is-following
+Authorization: Bearer {token}
+
+# 获取关注统计
+GET /api/users/{userId}/follow-stats
+```
+
+### 帖子接口
+
+```bash
+# 获取帖子列表
+GET /api/posts
+
+# 创建帖子
+POST /api/posts
+Authorization: Bearer {token}
+Content-Type: multipart/form-data
+
+# 获取帖子详情
+GET /api/posts/{id}
+
+# 点赞
+POST /api/posts/{id}/like
+Authorization: Bearer {token}
+
+# 获取评论
+GET /api/posts/{id}/comments
+
+# 发表评论
+POST /api/posts/{id}/comments
+Authorization: Bearer {token}
+```
+
+### 聊天接口 (Go Chat - 8082)
+
+```bash
+# 获取会话列表
+GET /api/conversations
+Authorization: Bearer {token}
+
+# 获取聊天记录
+GET /api/messages?userId={id}
+Authorization: Bearer {token}
+
+# WebSocket 连接
+WS /ws?token={jwt}
+
+# 消息格式
 {
   "type": "message",
   "to": 2,
@@ -315,7 +546,7 @@ npm start -- --reset-cache
 
 ```
 ┌─────────────┐
-│ React Native│
+│React Native │
 │  Frontend   │
 └──────┬──────┘
        │
@@ -328,15 +559,15 @@ npm start -- --reset-cache
 ┌──▼───┐ ┌─▼────┐
 │Spring│ │ Go   │
 │Boot  │ │ Chat │
-│:8080 │ │:8081 │
+│:8080 │ │:8082 │
 └──┬───┘ └──┬───┘
    │        │
    └────┬───┘
         │
-   ┌────▼─────┐
-   │PostgreSQL│
-   │  :5432   │
-   └──────────┘
+   ┌────▼─────┐      ┌───────┐
+   │PostgreSQL│      │ MinIO │
+   │  :5432   │      │ :9000 │
+   └──────────┘      └───────┘
 ```
 
 ### 聊天架构
@@ -352,29 +583,38 @@ Client B ─┘
 - 自动重连机制
 - 离线消息存储
 - JWT 认证保护
+- 消息持久化
 
 ## 🔐 环境变量
 
-### Spring Boot (.env or docker-compose.yml)
+### Spring Boot
 
-```env
-SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/xhsdb
-SPRING_DATASOURCE_USERNAME=xhsuser
-SPRING_DATASOURCE_PASSWORD=xhspass123
-JWT_SECRET=xhs-clone-super-secret-key-2024
-MINIO_ENDPOINT=http://minio:9000
+```properties
+# application.properties
+spring.datasource.url=jdbc:postgresql://postgres:5432/xhsdb
+spring.datasource.username=xhsuser
+spring.datasource.password=xhspass123
+
+jwt.secret=xhs-clone-super-secret-key-2024-change-this-in-production
+jwt.expiration=86400000
+
+minio.endpoint=http://minio:9000
+minio.external-endpoint=http://192.168.0.250:9000
+minio.access-key=minioadmin
+minio.secret-key=minioadmin123
+minio.bucket-name=xhs-images
 ```
 
 ### Go Chat Service
 
 ```env
-PORT=8081
+PORT=8082
 DB_HOST=postgres
 DB_PORT=5432
 DB_USER=xhsuser
 DB_PASSWORD=xhspass123
 DB_NAME=xhsdb
-JWT_SECRET=xhs-clone-super-secret-key-2024
+JWT_SECRET=xhs-clone-super-secret-key-2024-change-this-in-production
 ```
 
 ## 🐛 故障排查
@@ -388,10 +628,15 @@ docker-compose logs chat-service
 
 # 检查端口占用
 lsof -i :8080
-lsof -i :8081
+lsof -i :8082
 
 # 重启服务
 docker-compose restart backend
+docker-compose restart chat-service
+
+# 完全重新构建
+docker-compose down
+docker-compose up -d --build
 ```
 
 ### 前端连接失败
@@ -399,16 +644,20 @@ docker-compose restart backend
 1. 检查 IP 地址是否正确
 2. 确保手机和电脑在同一网络
 3. 检查防火墙设置
-4. 查看前端日志
+4. 查看前端控制台日志
+5. 确认后端服务已启动
 
 ### WebSocket 连接失败
 
 ```bash
 # 测试 WebSocket
-wscat -c "ws://192.168.0.250/ws?token=YOUR_TOKEN"
+wscat -c "ws://192.168.0.250:8082/ws?token=YOUR_TOKEN"
 
 # 查看 Go 服务日志
 docker-compose logs -f chat-service
+
+# 检查 Token 是否包含 userId
+echo $TOKEN | cut -d'.' -f2 | base64 -d | jq .
 ```
 
 ### 数据库问题
@@ -425,22 +674,63 @@ docker-compose down -v
 docker-compose up -d
 ```
 
+### 头像上传失败
+
+```bash
+# 检查 MinIO 是否运行
+docker-compose ps minio
+
+# 检查 MinIO 日志
+docker-compose logs minio
+
+# 测试 MinIO 连接
+curl http://192.168.0.250:9000/minio/health/live
+
+# 访问 MinIO Console
+open http://192.168.0.250:9001
+```
+
 ## 📝 开发日志
 
-- [x] 用户认证系统
-- [x] 内容发布功能
+### 已完成
+- [x] 用户认证系统（JWT）
+- [x] 内容发布功能（图文）
 - [x] 社交互动（点赞/评论）
 - [x] Go 聊天服务集成
 - [x] WebSocket 实时通信
+- [x] 头像上传功能
+- [x] 关注/取消关注
 - [x] Docker 容器化部署
 - [x] Nginx 反向代理
+- [x] 消息列表界面
+- [x] 聊天界面优化
+- [x] 头像占位符显示
+
+### 待完成
 - [ ] 从用户主页发起聊天
-- [ ] 关注功能
-- [ ] 消息通知
+- [ ] 消息通知红点
+- [ ] 图片多图上传
+- [ ] 视频笔记
+- [ ] 话题标签
+- [ ] 搜索优化
+- [ ] 推荐算法
+- [ ] 数据统计
 
 ## 🤝 贡献指南
 
 欢迎提交 Issue 和 Pull Request！
+
+### 提交规范
+
+```bash
+feat: 添加新功能
+fix: 修复 bug
+docs: 文档更新
+style: 代码格式调整
+refactor: 代码重构
+test: 测试相关
+chore: 构建/工具链更新
+```
 
 ## 📄 许可证
 
@@ -449,8 +739,27 @@ MIT License
 ## 👥 联系方式
 
 - Email: ts2015656@gmail.com
-- GitHub: ANTI-Tony
+- GitHub: [@ANTI-Tony](https://github.com/ANTI-Tony)
 
 ---
 
-现在让我们继续实现**从用户主页发起聊天**功能！准备好了吗？
+## 🎉 致谢
+
+感谢所有开源项目和贡献者！
+
+**技术栈：**
+- Spring Boot
+- React Native
+- Expo
+- PostgreSQL
+- MinIO
+- Go
+- WebSocket
+- Docker
+- Nginx
+
+---
+
+**项目状态：** 🟢 活跃开发中
+
+**最后更新：** 2025-10-08
