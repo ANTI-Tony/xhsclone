@@ -10,6 +10,7 @@ import (
 )
 
 func GetConversations(db *sql.DB, w http.ResponseWriter, r *http.Request) {
+	// 从 context 获取 userId
 	userIDValue := r.Context().Value("userId")
 	if userIDValue == nil {
 		log.Println("❌ No userId in context for conversations")
@@ -26,27 +27,44 @@ func GetConversations(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("📋 Getting conversations for user: %d", userID)
 
+	// ⭐ 简化且可靠的查询
 	query := `
-        SELECT DISTINCT ON (other_user_id) 
-            other_user_id,
-            u.username,
-            u.avatar_url,
-            m.content as last_message,
-            m.created_at as last_time,
-            (SELECT COUNT(*) FROM messages 
-             WHERE receiver_id = $1 AND sender_id = other_user_id AND read = false) as unread_count
-        FROM (
-            SELECT CASE 
-                WHEN sender_id = $1 THEN receiver_id 
-                ELSE sender_id 
-            END as other_user_id,
-            id, content, created_at
-            FROM messages 
-            WHERE sender_id = $1 OR receiver_id = $1
-        ) m
-        JOIN users u ON u.id = m.other_user_id
-        ORDER BY other_user_id, m.created_at DESC
-    `
+		SELECT 
+			other_user_id,
+			username,
+			avatar_url,
+			last_message,
+			last_time,
+			unread_count
+		FROM (
+			SELECT 
+				CASE 
+					WHEN m.sender_id = $1 THEN m.receiver_id 
+					ELSE m.sender_id 
+				END as other_user_id,
+				u.username,
+				COALESCE(u.avatar_url, '') as avatar_url,
+				m.content as last_message,
+				m.created_at as last_time,
+				(SELECT COUNT(*) 
+				 FROM messages 
+				 WHERE sender_id = CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END
+				   AND receiver_id = $1 
+				   AND read = false
+				) as unread_count,
+				ROW_NUMBER() OVER (
+					PARTITION BY CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END 
+					ORDER BY m.created_at DESC
+				) as rn
+			FROM messages m
+			JOIN users u ON u.id = CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END
+			WHERE m.sender_id = $1 OR m.receiver_id = $1
+		) conversations
+		WHERE rn = 1
+		ORDER BY last_time DESC
+	`
+
+	log.Printf("🔍 Executing conversations query for user %d", userID)
 
 	rows, err := db.Query(query, userID)
 	if err != nil {
@@ -56,19 +74,41 @@ func GetConversations(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
+	log.Printf("✅ Query executed successfully")
+
 	var conversations []models.Conversation
+	rowCount := 0
+
 	for rows.Next() {
 		var conv models.Conversation
-		err := rows.Scan(&conv.UserID, &conv.Username, &conv.AvatarURL,
-			&conv.LastMessage, &conv.LastTime, &conv.UnreadCount)
+		err := rows.Scan(
+			&conv.UserID,
+			&conv.Username,
+			&conv.AvatarURL,
+			&conv.LastMessage,
+			&conv.LastTime,
+			&conv.UnreadCount,
+		)
 		if err != nil {
 			log.Printf("⚠️  Error scanning conversation: %v", err)
 			continue
 		}
+
+		rowCount++
+		log.Printf("📋 Conversation %d: UserID=%d, Username=%s, LastMessage=%s",
+			rowCount, conv.UserID, conv.Username, conv.LastMessage)
+
 		conversations = append(conversations, conv)
 	}
 
-	// ⭐ 返回空数组而不是 null
+	// 检查是否有错误
+	if err = rows.Err(); err != nil {
+		log.Printf("❌ Error iterating rows: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// 返回空数组而不是 null
 	if conversations == nil {
 		conversations = []models.Conversation{}
 	}
@@ -80,7 +120,7 @@ func GetConversations(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 }
 
 func GetMessages(db *sql.DB, w http.ResponseWriter, r *http.Request) {
-	// ✅ 修改：使用 "userId" (小写 d)，不是 "userID"
+	// 从 context 获取 userId
 	userIDValue := r.Context().Value("userId")
 	if userIDValue == nil {
 		log.Println("❌ No userId in context for messages")
@@ -139,7 +179,7 @@ func GetMessages(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 		messages = append(messages, msg)
 	}
 
-	// ⭐ 返回空数组而不是 null
+	// 返回空数组而不是 null
 	if messages == nil {
 		messages = []models.Message{}
 	}

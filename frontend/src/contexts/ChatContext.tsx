@@ -23,24 +23,51 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // 加载会话列表
     const loadConversations = useCallback(async () => {
-        const data = await conversationService.getConversations();
-        setConversations(data);
+        try {
+            console.log('📋 [ChatContext] Loading conversations...');
+            const data = await conversationService.getConversations();
+
+            console.log('✅ [ChatContext] Conversations loaded:', data?.length || 0);
+
+            if (data && data.length > 0) {
+                console.log('📋 [ChatContext] First conversation:', JSON.stringify(data[0], null, 2));
+            } else {
+                console.log('📭 [ChatContext] No conversations');
+            }
+
+            setConversations(data || []);
+        } catch (error) {
+            console.error('❌ [ChatContext] Failed to load conversations:', error);
+            // 即使失败也设置空数组，避免 UI 卡死
+            setConversations([]);
+        }
     }, []);
 
     // 加载聊天记录
     const loadMessages = useCallback(async (userId: number) => {
-        setCurrentUserId(userId);
-        const data = await conversationService.getMessages(userId);
-        setCurrentMessages(data);
+        try {
+            console.log('💬 [ChatContext] Loading messages for user:', userId);
+            setCurrentUserId(userId);
+            const data = await conversationService.getMessages(userId);
+
+            console.log('✅ [ChatContext] Messages loaded:', data?.length || 0);
+            setCurrentMessages(data || []);
+        } catch (error) {
+            console.error('❌ [ChatContext] Failed to load messages:', error);
+            setCurrentMessages([]);
+        }
     }, []);
 
     // 发送消息
     const sendMessage = useCallback((to: number, content: string) => {
+        console.log('📤 [ChatContext] Sending message to:', to, 'content:', content);
+
         // 先尝试通过 WebSocket 发送
         if (isConnected) {
             const success = chatService.sendMessage(to, content);
             if (success) {
-                // WebSocket 发送成功，乐观更新 UI
+                console.log('✅ [ChatContext] Message sent via WebSocket');
+                // 乐观更新 UI
                 const newMessage: Message = {
                     id: Date.now(),
                     senderId: 0, // 当前用户
@@ -58,7 +85,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         // WebSocket 不可用，降级使用 HTTP API
-        console.log('WebSocket unavailable, messages will be sent via HTTP API in future implementation');
+        console.log('⚠️  [ChatContext] WebSocket unavailable, messages will be sent via HTTP API in future implementation');
 
         // 乐观更新 UI
         const newMessage: Message = {
@@ -80,14 +107,16 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // 监听 WebSocket 连接状态和消息（非阻塞）
     useEffect(() => {
+        console.log('🔌 [ChatContext] Setting up WebSocket...');
+
         // 尝试连接 WebSocket，但不阻塞 UI
         chatService.connect().catch(err => {
-            console.log('WebSocket connection failed, will work in offline mode:', err);
+            console.log('⚠️  [ChatContext] WebSocket connection failed, will work in offline mode:', err);
         });
 
         // 监听新消息
         const unsubscribe = chatService.onMessage((message: ChatMessage) => {
-            console.log('New message received:', message);
+            console.log('📨 [ChatContext] New message received:', message);
 
             const newMessage: Message = {
                 id: Date.now(),
@@ -109,17 +138,28 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         // 检查连接状态
         const checkConnection = setInterval(() => {
-            // 简单的连接状态检测
-            setIsConnected(chatService.isConnected());
+            const connected = chatService.isConnected();
+            if (connected !== isConnected) {
+                console.log('🔌 [ChatContext] Connection status changed:', connected);
+                setIsConnected(connected);
+            }
         }, 5000);
 
         return () => {
+            console.log('🔌 [ChatContext] Cleaning up WebSocket listeners');
             unsubscribe();
             clearInterval(checkConnection);
             // 不要断开连接，保持后台运行
             // chatService.disconnect();
         };
-    }, [currentUserId, loadConversations]);
+    }, [currentUserId, loadConversations, isConnected]);
+
+    console.log('📊 [ChatContext] Current state:', {
+        conversationsCount: conversations.length,
+        currentMessagesCount: currentMessages.length,
+        currentUserId,
+        isConnected
+    });
 
     return (
         <ChatContext.Provider
