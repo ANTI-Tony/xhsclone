@@ -36,7 +36,15 @@ const MessagesScreen = () => {
             })}
             activeOpacity={0.8}
         >
-            <Image source={{ uri: item.avatarUrl }} style={styles.avatar} />
+            {item.avatarUrl && item.avatarUrl.trim() !== '' ? (
+                <Image source={{ uri: item.avatarUrl }} style={styles.avatar} />
+            ) : (
+                <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                    <Text style={styles.avatarText}>
+                        {item.username?.[0]?.toUpperCase() || '?'}
+                    </Text>
+                </View>
+            )}
 
             <View style={styles.conversationContent}>
                 <View style={styles.topRow}>
@@ -216,6 +224,16 @@ const styles = StyleSheet.create({
         height: 48,
         borderRadius: 24,
         marginRight: 12,
+    },
+    avatarPlaceholder: {
+        backgroundColor: '#FF2442',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    avatarText: {
+        color: '#FFFFFF',
+        fontSize: 20,
+        fontWeight: 'bold',
     },
     conversationContent: {
         flex: 1,

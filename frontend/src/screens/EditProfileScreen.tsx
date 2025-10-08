@@ -27,6 +27,8 @@ export default function EditProfileScreen({ navigation }: any) {
 
     const handlePickAvatar = async () => {
         try {
+            console.log('📸 Opening image picker...');
+
             const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
             if (status !== 'granted') {
@@ -35,17 +37,22 @@ export default function EditProfileScreen({ navigation }: any) {
             }
 
             const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                mediaTypes: 'images' as any,
                 allowsEditing: true,
                 aspect: [1, 1],
                 quality: 0.8,
             });
 
+            console.log('📸 Image picker result:', result);
+
             if (!result.canceled && result.assets[0]) {
                 setUploading(true);
 
                 try {
+                    console.log('📤 Uploading avatar:', result.assets[0].uri);
                     const updatedUser = await userService.updateAvatar(result.assets[0].uri);
+
+                    console.log('✅ Avatar uploaded:', updatedUser);
                     setAvatarUri(updatedUser.avatarUrl || '');
 
                     if (refreshUser) {
@@ -54,14 +61,17 @@ export default function EditProfileScreen({ navigation }: any) {
 
                     Alert.alert('成功', '头像更新成功');
                 } catch (error: any) {
+                    console.error('❌ Avatar upload failed:', error);
+                    console.error('❌ Error response:', error.response?.data);
                     Alert.alert('失败', error.response?.data?.message || '头像上传失败');
                 } finally {
                     setUploading(false);
                 }
             }
         } catch (error) {
-            console.error('Error picking image:', error);
+            console.error('❌ Error picking image:', error);
             Alert.alert('错误', '选择图片失败');
+            setUploading(false);
         }
     };
 
@@ -73,6 +83,7 @@ export default function EditProfileScreen({ navigation }: any) {
 
         setSaving(true);
         try {
+            console.log('💾 Saving profile:', { username, bio });
             await userService.updateProfile(username.trim(), bio.trim());
 
             if (refreshUser) {
@@ -83,6 +94,7 @@ export default function EditProfileScreen({ navigation }: any) {
                 { text: '确定', onPress: () => navigation.goBack() }
             ]);
         } catch (error: any) {
+            console.error('❌ Profile update failed:', error);
             Alert.alert('失败', error.response?.data?.message || '保存失败');
         } finally {
             setSaving(false);
@@ -117,10 +129,20 @@ export default function EditProfileScreen({ navigation }: any) {
                         onPress={handlePickAvatar}
                         disabled={uploading}
                     >
-                        <Image
-                            source={{ uri: avatarUri || 'https://via.placeholder.com/80' }}
-                            style={styles.avatar}
-                        />
+                        {/* ⭐ 头像：空时显示占位符 */}
+                        {avatarUri && avatarUri.trim() !== '' ? (
+                            <Image
+                                source={{ uri: avatarUri }}
+                                style={styles.avatar}
+                            />
+                        ) : (
+                            <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                                <Text style={styles.avatarPlaceholderText}>
+                                    {username?.[0]?.toUpperCase() || '?'}
+                                </Text>
+                            </View>
+                        )}
+
                         {uploading ? (
                             <View style={styles.avatarOverlay}>
                                 <ActivityIndicator color="#fff" />
@@ -228,6 +250,17 @@ const styles = StyleSheet.create({
         width: 80,
         height: 80,
         borderRadius: 40,
+    },
+    // ⭐ 新增：头像占位符样式
+    avatarPlaceholder: {
+        backgroundColor: '#FF2442',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    avatarPlaceholderText: {
+        color: '#FFFFFF',
+        fontSize: 32,
+        fontWeight: 'bold',
     },
     avatarEdit: {
         position: 'absolute',

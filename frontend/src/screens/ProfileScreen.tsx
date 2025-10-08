@@ -65,6 +65,8 @@ export default function ProfileScreen({ navigation }: any) {
 
     const handlePickAvatar = async () => {
         try {
+            console.log('📸 Opening image picker...');
+
             // 请求相册权限
             const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
@@ -75,17 +77,22 @@ export default function ProfileScreen({ navigation }: any) {
 
             // 打开图片选择器
             const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                mediaTypes: 'images' as any,
                 allowsEditing: true,
                 aspect: [1, 1],
                 quality: 0.8,
             });
 
+            console.log('📸 Image picker result:', result);
+
             if (!result.canceled && result.assets[0]) {
                 setUploadingAvatar(true);
 
                 try {
+                    console.log('📤 Uploading avatar:', result.assets[0].uri);
                     const updatedUser = await userService.updateAvatar(result.assets[0].uri);
+
+                    console.log('✅ Avatar uploaded:', updatedUser);
 
                     // 刷新用户信息
                     if (refreshUser) {
@@ -94,14 +101,17 @@ export default function ProfileScreen({ navigation }: any) {
 
                     Alert.alert('成功', '头像更新成功');
                 } catch (error: any) {
+                    console.error('❌ Avatar upload failed:', error);
+                    console.error('❌ Error response:', error.response?.data);
                     Alert.alert('失败', error.response?.data?.message || '头像上传失败');
                 } finally {
                     setUploadingAvatar(false);
                 }
             }
         } catch (error) {
-            console.error('Error picking image:', error);
+            console.error('❌ Error picking image:', error);
             Alert.alert('错误', '选择图片失败');
+            setUploadingAvatar(false);
         }
     };
 
@@ -184,10 +194,20 @@ export default function ProfileScreen({ navigation }: any) {
                         onPress={handlePickAvatar}
                         disabled={uploadingAvatar}
                     >
-                        <Image
-                            source={{ uri: user.avatarUrl || 'https://via.placeholder.com/80' }}
-                            style={styles.avatar}
-                        />
+                        {/* ⭐ 头像：空时显示占位符 */}
+                        {user.avatarUrl && user.avatarUrl.trim() !== '' ? (
+                            <Image
+                                source={{ uri: user.avatarUrl }}
+                                style={styles.avatar}
+                            />
+                        ) : (
+                            <View style={[styles.avatar, styles.avatarPlaceholderBg]}>
+                                <Text style={styles.avatarPlaceholderText}>
+                                    {user.username?.[0]?.toUpperCase() || '?'}
+                                </Text>
+                            </View>
+                        )}
+
                         {uploadingAvatar ? (
                             <View style={styles.avatarOverlay}>
                                 <ActivityIndicator color="#fff" />
@@ -362,6 +382,17 @@ const styles = StyleSheet.create({
         borderRadius: 40,
         borderWidth: 3,
         borderColor: '#fff',
+    },
+    // ⭐ 新增：头像占位符样式
+    avatarPlaceholderBg: {
+        backgroundColor: '#FF2442',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    avatarPlaceholderText: {
+        color: '#FFFFFF',
+        fontSize: 32,
+        fontWeight: 'bold',
     },
     avatarEdit: {
         position: 'absolute',
