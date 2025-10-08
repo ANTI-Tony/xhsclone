@@ -10,6 +10,7 @@ struct ExpenseTrackerApp: App {
         Configuration.setupInitialConfiguration()
         AutoRecordMonitor.shared.setup(with: store)
         AutoRecordMonitor.shared.startMonitoring()
+        SMSManager.shared.setup(with: store)
     }
     
     var body: some Scene {

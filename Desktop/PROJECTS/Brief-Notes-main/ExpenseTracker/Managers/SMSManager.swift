@@ -31,15 +31,38 @@ class SMSManager {
         return parseWithPatterns(message, patterns: patterns, category: .shopping, note: "微信支付")
     }
     
-    // 解析 Apple Pay 银行短信
-    func parseApplePaySMS(_ message: String) -> Transaction? {
+    private func parseApplePaySMS(_ message: String) -> Transaction? {
         let patterns = [
+            // Commonwealth Bank 格式
+            "Commonwealth Bank of Australia.*?\\$([0-9]+\\.?[0-9]*)",
+            // 其他可能的格式
             ".*Apple Pay支付.*?([0-9]+(?:\\.[0-9]+)?)元.*",
-            ".*通过Apple Pay消费([0-9]+(?:\\.[0-9]+)?)元.*",
-            ".*你的借记卡账户.*?支出人民币([0-9]+(?:\\.[0-9]+)?)元.*"
+            ".*通过Apple Pay消费([0-9]+(?:\\.[0-9]+)?).*",
+            ".*支出.*?\\$([0-9]+\\.?[0-9]*)"
         ]
         
-        return parseWithPatterns(message, patterns: patterns, category: .shopping, note: "Apple Pay")
+        print("开始解析银行短信: \(message)")  // 调试日志
+        
+        for pattern in patterns {
+            if let regex = try? NSRegularExpression(pattern: pattern),
+               let match = regex.firstMatch(in: message, range: NSRange(message.startIndex..., in: message)),
+               let range = Range(match.range(at: 1), in: message) {
+                
+                let amountStr = String(message[range])
+                if let amount = Double(amountStr) {
+                    print("成功解析金额: \(amount)")  // 调试日志
+                    return Transaction(
+                        amount: amount,
+                        type: .expense,
+                        category: .shopping,
+                        note: "Apple Pay"
+                    )
+                }
+            }
+        }
+        
+        print("解析失败") // 调试日志
+        return nil
     }
     
     // 通用解析方法
@@ -86,6 +109,12 @@ class SMSManager {
                 print("- 类型: \(transaction.type)")
                 print("- 分类: \(transaction.category.rawValue)")
                 print("- 备注: \(transaction.note ?? "")")
+                if let store = self.store {
+                   store.addTransaction(transaction)
+                   print("✅ 交易已添加到存储")
+                } else {
+                   print("❌ store未初始化，无法添加交易")
+                }
             } else {
                 print("❌ 解析失败")
             }
