@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_URL = 'http://192.168.0.250:8082/api';
+const API_URL = 'http://192.168.18.4:8082/api';
 
 export interface Conversation {
     userId: number;

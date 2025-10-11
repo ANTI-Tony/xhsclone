@@ -2,15 +2,15 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // 统一的 API 配置
-const BASE_URL = __DEV__ ? 'http://192.168.0.250' : 'https://your-domain.com';
+const BASE_URL = __DEV__ ? 'http://192.168.18.4' : 'https://your-domain.com';
 
 export const API_ENDPOINTS = {
     // Spring Boot 后端
     BACKEND: `${BASE_URL}:8080/api`,
     // Go 聊天服务
-    CHAT: `${BASE_URL}:8081/api`,
+    CHAT: `${BASE_URL}:8082/api`,
     // WebSocket
-    WS: `ws://${BASE_URL.replace('http://', '')}:8081/ws`,
+    WS: `ws://${BASE_URL.replace('http://', '')}:8082/ws`,
 };
 
 // Spring Boot API 客户端
